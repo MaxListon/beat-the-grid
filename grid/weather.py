@@ -111,6 +111,24 @@ def live_point(name: str, lat: float, lon: float) -> pd.DataFrame:
     return df
 
 
+def recent_day2_point(name: str, lat: float, lon: float, today: dt.date | None = None) -> pd.DataFrame:
+    """Live inputs for model v2: the same day-2 forecasts the backtest trained on, for the last
+    LIVE_PAST_DAYS days through the day after tomorrow. Every value was published before the
+    12:00 UTC issue time (checked 2026-12-03: at 11:05 UTC the day-2 values already reach two days out).
+
+    v1 reads Open-Meteo's latest forecast instead, which ran about 1.4 C colder than these over the
+    first live weeks; that mismatch is why v1's live error was higher than its backtest.
+    """
+    today = today or dt.date.today()
+    js = _get(ARCHIVE_URL, {"latitude": lat, "longitude": lon, "timezone": "UTC",
+                            "start_date": (today - dt.timedelta(days=LIVE_PAST_DAYS)).isoformat(),
+                            "end_date": (today + dt.timedelta(days=2)).isoformat(),
+                            "hourly": ",".join(f"{v}_{WEATHER_LEAD}" for v in VARS)})
+    df = _frame(js, suffix=f"_{WEATHER_LEAD}")
+    df["point"] = name
+    return df
+
+
 def weight_regions(points: pd.DataFrame) -> pd.DataFrame:
     """Population-weighted average weather per region and hour."""
     rows = []

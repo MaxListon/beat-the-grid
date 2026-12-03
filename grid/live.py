@@ -19,6 +19,8 @@ from .features import build_region
 from .regions import REGIONS, unique_points
 
 FROZEN = MODELS / "frozen"
+# Model v2 runs beside v1 with its own frozen files and forecast log; v1 is never changed.
+V2 = {"models": MODELS / "v2", "folder": FORECASTS / "v2"}
 
 
 def recent_eia(days: int = 400) -> pd.DataFrame:
@@ -50,9 +52,18 @@ def live_weather() -> pd.DataFrame:
     return weather.weight_regions(pd.concat(pts, ignore_index=True))
 
 
-def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestamp | None = None) -> pd.DataFrame:
+def day2_weather() -> pd.DataFrame:
+    """Model v2's weather: the same day-2 forecasts it was trained and backtested on."""
+    pts = [weather.recent_day2_point(n, la, lo) for n, (la, lo) in unique_points().items()]
+    return weather.weight_regions(pd.concat(pts, ignore_index=True))
+
+
+def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestamp | None = None,
+          models_dir=None, folder=None, explain_why: bool = True) -> pd.DataFrame:
+    """Issue one model's forecast for `target`. Defaults are model v1 (frozen/, forecasts/)."""
     now = now or pd.Timestamp.now(tz="UTC")
-    path = FORECASTS / f"{target.isoformat()}.csv"
+    folder = folder or FORECASTS
+    path = folder / f"{target.isoformat()}.csv"
     if path.exists():
         print(f"{path.name} already issued; not overwriting")
         return pd.read_csv(path)
@@ -63,7 +74,7 @@ def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestam
     if now < opens:
         print(f"Not issuing {path.name} yet: forecasts for {target} are issued from {opens:%Y-%m-%d %H:%M} UTC")
         return None
-    models = model.load(FROZEN)
+    models = model.load(models_dir or FROZEN)
     rows, why = [], {}
     for ba in REGIONS:
         f = build_region(ba, eia[eia.ba == ba], wx[wx.ba == ba], target_days=pd.DatetimeIndex([pd.Timestamp(target)]))
@@ -73,15 +84,17 @@ def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestam
         p = model.predict(models, f)
         rows.append(pd.DataFrame({"ba": ba, "ts_utc": f.ts.dt.strftime("%Y-%m-%dT%H:%MZ").values,
                                   "local_hour": f.hour.values, **{c: p[c].round(0).values for c in p}}))
-        why[ba] = explain(models, f, p)
+        if explain_why:
+            why[ba] = explain(models, f, p)
     out = pd.concat(rows, ignore_index=True)
     first_hour = pd.to_datetime(out.ts_utc).min()
     if now >= first_hour - pd.Timedelta(hours=1):
         raise RuntimeError(f"Too late to issue a fair forecast for {target}: now={now}, first hour ends {first_hour}")
     out.insert(0, "issued_at_utc", now.strftime("%Y-%m-%dT%H:%MZ"))
-    FORECASTS.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False)
-    path.with_suffix(".why.json").write_text(json.dumps({"target": target.isoformat(), "regions": _no_nan(why)}, indent=1))
+    if explain_why:
+        path.with_suffix(".why.json").write_text(json.dumps({"target": target.isoformat(), "regions": _no_nan(why)}, indent=1))
     print(f"issued {path.name}: {out.ba.nunique()} regions")
     return out
 
@@ -124,7 +137,7 @@ def explain(models: dict, f: pd.DataFrame, p: pd.DataFrame) -> dict:
     }
 
 
-def score(eia: pd.DataFrame) -> pd.DataFrame:
+def score(eia: pd.DataFrame, folder=None) -> pd.DataFrame:
     """Daily live score per region for every forecast file whose day is fully reported.
 
     Only hours with a value the operator actually reported count. When a report is missing, EIA's
@@ -135,8 +148,9 @@ def score(eia: pd.DataFrame) -> pd.DataFrame:
     if "demand_raw" in eia:
         eia = eia[eia.demand_raw.notna()]
     actual = eia.assign(ts_utc=eia.ts.dt.strftime("%Y-%m-%dT%H:%MZ"))[["ba", "ts_utc", "demand", "official_fc"]]
+    folder = folder or FORECASTS
     out = []
-    for f in live_files(FORECASTS):
+    for f in live_files(folder):
         fc = pd.read_csv(f).merge(actual, on=["ba", "ts_utc"], how="left")
         for ba, g in fc.groupby("ba"):
             ok = g[(g.demand > 0) & (g.official_fc > 0)]
@@ -147,7 +161,7 @@ def score(eia: pd.DataFrame) -> pd.DataFrame:
                         "mape_official": float(((ok.official_fc - ok.demand).abs() / ok.demand).mean()),
                         "in_80": float(((ok.demand >= ok.p10) & (ok.demand <= ok.p90)).mean())})
     s = pd.DataFrame(out, columns=["date", "ba", "hours", "mape_ours", "mape_official", "in_80"])
-    s.to_csv(FORECASTS / "live_scores.csv", index=False)
+    s.to_csv(folder / "live_scores.csv", index=False)
     return s
 
 
@@ -158,6 +172,13 @@ def main() -> None:
     scores = score(eia)
     target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
     issue(target, eia, wx)
+    if V2["models"].exists():             # model v2, once frozen; never allowed to block v1
+        try:
+            issue(target, eia, day2_weather(), models_dir=V2["models"], folder=V2["folder"], explain_why=False)
+        except Exception as e:  # noqa: BLE001
+            print(f"v2 forecast not issued: {e}")
+        if V2["folder"].exists():
+            score(eia, V2["folder"])
     site_data.build_live(eia, scores)
     try:                                   # the share image shows the latest live forecast; never let it block a forecast
         from . import og_image
