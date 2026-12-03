@@ -133,7 +133,7 @@ Full write-up, including what didn't work: [WRITEUP.md](WRITEUP.md).
 - Some operators may refresh their "day-ahead" forecast closer to real time. EIA doesn't publish when each forecast was made, and any later refresh would give them an edge here.
 - Weather comes from up to three cities per region. Five per region was tested on the tuning window and didn't help (3.98% vs 4.00%).
 - Archived humidity, cloud, wind and sunlight forecasts only start in February 2024, so scoring starts July 2024 (2022–mid-2024 is training only).
-- v1's live forecasts read the latest weather forecast available at issue time, while the model learned on two-day-ahead forecasts. The live audit (`grid/audit.py`) replays the live days with the backtest's inputs and finds this mismatch caused most of v1's live over-forecast, so the live record runs worse than the backtest. v1.1 (same frozen model, two-day-ahead weather) removes the mismatch; once switched on, its forecasts are logged separately in `forecasts/v1.1/` and count only from that day. v1's record stays as published.
+- v1's live forecasts read the latest weather forecast available at issue time, while the model learned on two-day-ahead forecasts. The live audit (`grid/audit.py`) replays the live days with the backtest's inputs and finds this mismatch caused most of v1's live over-forecast, so the live record runs worse than the backtest. v1.1 (same frozen model, two-day-ahead weather) removes the mismatch. It was switched on 2026-12-03 (first forecast: 2026-12-05) and is logged separately in `forecasts/v1.1/`, counting only from that day. v1's record stays as published.
 
 ## How it fits together
 
@@ -159,7 +159,7 @@ tests/           fairness (no peeking at the future), statistics, live-record ru
 tests/e2e/       browser tests for the website (Node test runner + Puppeteer, real Chrome)
 notebooks/       analysis.ipynb: the main findings, step by step in pandas
 forecasts/       every live forecast (one CSV per target day) + live_scores.csv
-forecasts/v1.1/  v1.1's forecasts and scores, kept apart from v1's (only once it is switched on)
+forecasts/v1.1/  v1.1's forecasts and scores (from 2026-12-05), kept apart from v1's
 models/frozen/   the model used for every live forecast
 docs/            the website (GitHub Pages); docs/data/sql/ holds the Parquet tables
 docs/js/         the site's JavaScript as ES modules (charts, explorer, game, live record, ...)

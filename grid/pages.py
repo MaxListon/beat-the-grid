@@ -16,6 +16,7 @@ SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
     ("live", "2026-12-03", [
+        "v1.1 switched on. Its first forecast is for 2026-12-05, issued by the daily run on 2026-12-04 and committed like every other forecast; its record counts from that day only.",
         "Live audit: over its first 15 live days v1's error (3.77%) ran above its backtest (3.08%), and it forecast too high on most days. Replaying the same frozen model on those days with the weather inputs it was trained on (forecasts made two days ahead, as in the backtest) gives 2.76%. The live job had been reading the newest weather forecast instead, which the model never saw in training. Reproducible with grid/audit.py; the replay is a diagnosis and is not counted in the live record.",
         "v1.1 is ready: the same frozen model, fed the weather it was trained on, published beside v1 in forecasts/v1.1/. v1 keeps running unchanged, so the difference between the two is the fix, measured live. A check confirmed the live path gives exactly the replay's numbers (0 MW difference over 816 forecast hours), and v1.1 skips a region rather than guess if its weather is incomplete.",
         "Tried and not launched: holiday features (days to and since a holiday, holiday weekends, the year-end week). In the same walk-forward backtest they moved the error from 3.08% to 3.07% (p = 0.31), short of the launch rules committed before the test (grid/compare.py), so they stay out.",
