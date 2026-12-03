@@ -63,6 +63,27 @@ describe("navigation", () => {
     await done(p);
   });
 
+  test("live record shows the audit and v1.1 beside v1, labelled as a replay where it is one", async () => {
+    const day = (date, o, f) => ({ date, regions: 28, regions_won: 15, mape_ours: o, mape_official: f });
+    const by_day = [day("2026-12-01", 0.043, 0.038), day("2026-12-02", 0.040, 0.041), day("2026-12-03", 0.035, 0.040)];
+    const audit = { summary: { days: 15, first: "2026-11-17", last: "2026-12-01", mape_live: 0.0377, mape_replay: 0.0276, mape_official: 0.0395,
+      bias_live: 0.0193, bias_replay: 0.003, bias_official: 0.0013 } };
+    const live = { forecasts_issued: 18, first_issued: "2026-11-17", latest_issued: "2026-12-05", days: 3, start_date: "2026-12-01", regions: [], by_day,
+      expect: { days: 864, ours: { p10: 0.022, p50: 0.03, p90: 0.042 }, official: { p10: 0.028, p50: 0.036, p90: 0.045 } },
+      v11: { start_date: "2026-12-03", days: 1, by_day: [day("2026-12-03", 0.029, 0.040)], first_issued: "2026-12-03", latest_issued: "2026-12-05", forecasts_issued: 3 },
+      audit, voided: [], updated_at: "2026-12-04 13:00 UTC" };
+    const p = await open("#live", { live });
+    await p.waitForSelector("#expectChart svg", { timeout: 15000 });
+    const a = await p.$eval(".audit", (e) => e.textContent);
+    assert.match(a, /v1 as published.*3\.77%.*\+1\.93%/s);
+    assert.match(a, /replayed with two-day-ahead weather.*2\.76%/s);
+    assert.match(a, /replay is a diagnosis, not a live result/);
+    assert.match(a, /v1\.1 live so far.*1 day since Dec 3.*2\.90% vs official 4\.00%, closer on 1 of 1/s);
+    assert.equal(await p.$$eval("#expectChart rect.v11", (r) => r.length), 1, "one v1.1 marker, on its one scored day");
+    assert.match(await p.$eval("#expectChart", (e) => e.textContent), /v1\.1, live/);
+    await done(p);
+  });
+
   test("menu links land exactly on their section (after lazy charts draw)", async () => {
     const p = await open();
     for (const id of ["peaks", "sql", "live", "results"]) {

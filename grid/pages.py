@@ -15,6 +15,11 @@ BASE = "/beat-the-grid/"
 SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
+    ("live", "2026-12-03", [
+        "Live audit: over its first 15 live days v1's error (3.77%) ran above its backtest (3.08%), and it forecast too high on most days. Replaying the same frozen model on those days with the weather inputs it was trained on (forecasts made two days ahead, as in the backtest) gives 2.76%. The live job had been reading the newest weather forecast instead, which the model never saw in training. Reproducible with grid/audit.py; the replay is a diagnosis and is not counted in the live record.",
+        "v1.1 is ready: the same frozen model, fed the weather it was trained on, published beside v1 in forecasts/v1.1/. v1 keeps running unchanged, so the difference between the two is the fix, measured live. A check confirmed the live path gives exactly the replay's numbers (0 MW difference over 816 forecast hours), and v1.1 skips a region rather than guess if its weather is incomplete.",
+        "Tried and not launched: holiday features (days to and since a holiday, holiday weekends, the year-end week). In the same walk-forward backtest they moved the error from 3.08% to 3.07% (p = 0.31), short of the launch rules committed before the test (grid/compare.py), so they stay out.",
+    ]),
     ("live", "2026-11-19", [
         "First live day scored (2026-11-17).",
         "Scoring fix: when an operator hasn't reported an hour yet, EIA fills the gap with that operator's own day-ahead forecast. NYIS and SCEG had no reported hours on 2026-11-17, so their official forecasts were scored as perfect (0.00% error). Now only reported hours count, and a region's day is scored once at least 23 of its hours are reported. NYIS, SCEG and ISNE (2 missing hours) wait for EIA. In the backtest only 0.11% of hours were filled this way, too few to change its results. Before the fix, 2026-11-17 read 3.38% for my model vs 3.33% official; after it, 3.19% vs 3.45%.",

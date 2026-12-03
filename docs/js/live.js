@@ -1,7 +1,7 @@
 /* The live record: track-record calendar, live versus backtest, weekly summary, region table and voided forecasts. */
-import { st } from "./state.js?v=3f8233ccc6";
-import { $, css, fd, hideTip, pct, row, showTip } from "./util.js?v=3f8233ccc6";
-import { goExplore } from "./regions.js?v=3f8233ccc6";
+import { st } from "./state.js?v=113a6586c3";
+import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=113a6586c3";
+import { goExplore } from "./regions.js?v=113a6586c3";
 
 /* ---------- live ---------- */
 export function voidNote(L) {
@@ -25,7 +25,7 @@ export function renderLive() {
   const rows = L.regions.filter((r) => !suspect.has(r.ba)).sort((a, b) => (b.mape_official - b.mape_ours) - (a.mape_official - a.mape_ours));
   const left = L.regions.filter((r) => suspect.has(r.ba)).map((r) => (st.LB.find((x) => x.ba === r.ba) || {}).name || r.ba);
   const won = rows.filter((r) => r.mape_ours < r.mape_official).length;
-  el.innerHTML = head + weekHTML(L.week) + calendarHTML(L.by_day || []) + (L.expect && (L.by_day || []).length ? `<div class="expect" id="expectChart"></div>` : "") + `<p class="cap">So far my error is lower in <b>${won} of ${rows.length}</b> regions over ${L.days} live day${L.days > 1 ? "s" : ""}. With only a few weeks of data these numbers are noisy; the backtest is the stronger evidence until the live record grows.` +
+  el.innerHTML = head + weekHTML(L.week) + calendarHTML(L.by_day || []) + auditHTML(L) + (L.expect && (L.by_day || []).length ? `<div class="expect" id="expectChart"></div>` : "") + `<p class="cap">So far my error is lower in <b>${won} of ${rows.length}</b> regions over ${L.days} live day${L.days > 1 ? "s" : ""}. With only a few weeks of data these numbers are noisy; the backtest is the stronger evidence until the live record grows.` +
     (left.length ? ` ${left.length > 1 ? left.slice(0, -1).join(", ") + " and " + left[left.length - 1] : left[0]} ${left.length > 1 ? "are" : "is"} left out, as in the backtest, because ${left.length > 1 ? "their" : "its"} official forecast data is unreliable.` : "") + `</p>` +
     `<div class="table-wrap"><table class="lb live-lb" id="liveTable"><thead><tr><th>Region</th><th class="num">Days</th><th class="num">My error</th><th class="num">Official</th><th class="num">Days I was closer</th></tr></thead><tbody>` +
     rows.map((r, i) => { const meta = st.LB.find((x) => x.ba === r.ba) || {}; return `<tr data-ba="${r.ba}" tabindex="0"${i >= 10 ? ' class="extra"' : ""}><td class="reg"><b>${meta.name || r.ba}</b><span>${r.ba}</span></td><td class="num" data-label="Days">${r.days}</td><td class="num" data-label="My error">${pct(r.mape_ours, 2)}</td><td class="num" data-label="Official">${pct(r.mape_official, 2)}</td><td class="num" data-label="Days closer">${r.days_won} of ${r.days}</td></tr>`; }).join("") +
@@ -34,7 +34,7 @@ export function renderLive() {
   bindCalendar(el, L.by_day || []);
   const lm = $("#liveMore");
   if (lm) lm.addEventListener("click", () => { const all = $("#liveTable").classList.toggle("all"); lm.textContent = all ? "Show the first 10 only" : `Show all ${rows.length} regions`; lm.setAttribute("aria-expanded", String(all)); });
-  if ($("#expectChart")) drawExpect($("#expectChart"), L.by_day, L.expect);
+  if ($("#expectChart")) drawExpect($("#expectChart"), L.by_day, L.expect, (L.v11 && L.v11.by_day) || []);
   el.querySelectorAll("tr[data-ba]").forEach((tr) => { tr.addEventListener("click", () => goExplore(tr.dataset.ba)); tr.addEventListener("keydown", (e) => { if (e.key === "Enter") goExplore(tr.dataset.ba); }); });
 }
 
@@ -53,17 +53,19 @@ export function weekHTML(w) {
 }
 
 /* Live vs backtest: each live day's error against the range the backtest says is normal */
-export function drawExpect(el, days, ex) {
+export function drawExpect(el, days, ex, v11 = []) {
   const bandCss = (v) => getComputedStyle(el).getPropertyValue(v).trim();   // this chart sits in the dark band: read its own palette
   const W = el.clientWidth || 640, H = 190, m = { t: 12, r: 12, b: 26, l: 44 };
   const t = (d) => new Date(d.date + "T00:00:00Z");
   const x0 = d3.utcDay.offset(t(days[0]), -1), x1 = d3.utcDay.offset(t(days[days.length - 1]), 1);
   const x = d3.scaleUtc().domain([x0, x1]).range([m.l, W - m.r]);
-  const top = d3.max([ex.ours.p90, ex.official.p90, ...days.map((d) => Math.max(d.mape_ours, d.mape_official))]) * 1.15;
+  const top = d3.max([ex.ours.p90, ex.official.p90, ...days.map((d) => Math.max(d.mape_ours, d.mape_official)), ...v11.map((d) => d.mape_ours)]) * 1.15;
+  const v11by = new Map(v11.map((d) => [d.date, d]));
   const y = d3.scaleLinear().domain([0, top]).nice().range([H - m.b, m.t]);
   const inside = days.filter((d) => d.mape_ours >= ex.ours.p10 && d.mape_ours <= ex.ours.p90).length;
   el.innerHTML = `<div class="track-head"><h3>Live vs the backtest</h3>` +
-    `<span class="key"><i class="sw band"></i>Backtest: 80% of days</span><span class="key"><i class="sw dash"></i>Typical backtest day (${pct(ex.ours.p50, 1)})</span><span class="key"><i class="sw dot" style="background:var(--ours)"></i>My model, live</span><span class="key"><i class="sw dot" style="background:var(--official)"></i>Official, live</span></div>`;
+    `<span class="key"><i class="sw band"></i>Backtest: 80% of days</span><span class="key"><i class="sw dash"></i>Typical backtest day (${pct(ex.ours.p50, 1)})</span><span class="key"><i class="sw dot" style="background:var(--ours)"></i>My model, live</span><span class="key"><i class="sw dot" style="background:var(--official)"></i>Official, live</span>` +
+    (v11.length ? `<span class="key"><i class="sw diamond" style="background:var(--brand)"></i>v1.1, live</span>` : "") + `</div>`;
   const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
     .attr("aria-label", `Daily live error compared with the backtest range: ${inside} of ${days.length} live days inside it`);
   svg.append("g").attr("class", "gridline").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(""));
@@ -75,8 +77,12 @@ export function drawExpect(el, days, ex) {
     .attr("aria-label", (d) => `${d.date}: mine ${pct(d.mape_ours, 2)}, official ${pct(d.mape_official, 2)}`);
   g.append("circle").attr("cx", (d) => x(t(d))).attr("cy", (d) => y(d.mape_official)).attr("r", 4.5).attr("fill", bandCss("--official")).attr("stroke", bandCss("--surface")).attr("stroke-width", 2);
   g.append("circle").attr("cx", (d) => x(t(d))).attr("cy", (d) => y(d.mape_ours)).attr("r", 5.5).attr("fill", bandCss("--ours")).attr("stroke", bandCss("--surface")).attr("stroke-width", 2);
+  g.filter((d) => v11by.has(d.date)).append("rect").attr("class", "v11").attr("width", 8).attr("height", 8)
+    .attr("transform", (d) => `translate(${x(t(d))},${y(v11by.get(d.date).mape_ours)}) rotate(45) translate(-4,-4)`)
+    .attr("fill", bandCss("--brand")).attr("stroke", bandCss("--surface")).attr("stroke-width", 1.5);
   g.append("rect").attr("x", (d) => x(t(d)) - 12).attr("width", 24).attr("y", m.t).attr("height", H - m.t - m.b).attr("fill", "transparent");
   const html = (d) => `<div class="t">${d3.utcFormat("%a, %b %-d")(t(d))}</div>` + row("My error", pct(d.mape_ours, 2), bandCss("--ours")) + row("Official error", pct(d.mape_official, 2), bandCss("--official")) +
+    (v11by.has(d.date) ? row("v1.1 error", pct(v11by.get(d.date).mape_ours, 2), bandCss("--brand")) : "") +
     row("Backtest normal", `${pct(ex.ours.p10, 1)}–${pct(ex.ours.p90, 1)}`);
   g.on("mousemove focus", (ev, d) => showTip(html(d), ev)).on("mouseleave blur", hideTip);
   el.insertAdjacentHTML("beforeend", `<p class="cap">${inside} of ${days.length} live day${days.length > 1 ? "s" : ""} fell inside the range where 80% of the ${ex.days} backtest days landed. ` +
@@ -117,4 +123,28 @@ export function bindCalendar(el, days) {
     r.addEventListener("mousemove", (ev) => showTip(html(), ev)); r.addEventListener("mouseleave", hideTip);
     r.addEventListener("focus", (ev) => showTip(html(), ev)); r.addEventListener("blur", hideTip);
   });
+}
+
+/* Live audit: why v1.1 exists. The replay is labelled as a diagnosis; only v1.1's own days are a live record. */
+export function auditHTML(L) {
+  const a = L.audit, v = L.v11;
+  if (!a || !a.summary || !a.summary.days) return "";
+  const s = a.summary, day = (d) => d3.utcFormat("%b %-d")(new Date(d + "T12:00:00Z"));
+  const v11days = (v && v.by_day) || [];
+  const mean = (k) => d3.mean(v11days, (d) => d[k]);
+  const won = v11days.filter((d) => d.mape_ours < d.mape_official).length;
+  const status = !v || !v.forecasts_issued ? "<p>v1.1 isn't publishing yet.</p>"
+    : v11days.length ? `<p><b>v1.1 live so far</b> (${v11days.length} day${v11days.length > 1 ? "s" : ""} since ${day(v11days[0].date)}): <b>${pct(mean("mape_ours"), 2)}</b> vs official <b>${pct(mean("mape_official"), 2)}</b>, closer on ${won} of ${v11days.length}.</p>`
+    : `<p><b>v1.1 has published ${v.forecasts_issued} forecast${v.forecasts_issued > 1 ? "s" : ""}</b> since ${day(v.first_issued)}; its first scores arrive about two days after each day ends.</p>`;
+  return `<details class="more audit" open><summary>Live audit: why there's a v1.1</summary>` +
+    `<p>Over v1's first ${s.days} live days (${day(s.first)} to ${day(s.last)}) its error ran above the backtest, and it forecast too high on most days. ` +
+    `To find out why, I replayed the same frozen model on those days with the inputs it was trained on. The model wasn't the problem: the live job fed it the newest weather forecast, while it learned from weather forecasts made two days ahead (the ones the backtest used). ` +
+    `The two disagree enough to shift the forecast.</p>` +
+    `<div class="table-wrap"><table class="lb audit-t"><thead><tr><th>Same ${s.days} days</th><th class="num">Error</th><th class="num">Bias</th></tr></thead><tbody>` +
+    `<tr><td>v1 as published (live weather feed)</td><td class="num">${pct(s.mape_live, 2)}</td><td class="num">${s.bias_live >= 0 ? "+" : MINUS}${pct(Math.abs(s.bias_live), 2)}</td></tr>` +
+    `<tr><td>Same model, replayed with two-day-ahead weather</td><td class="num">${pct(s.mape_replay, 2)}</td><td class="num">${s.bias_replay >= 0 ? "+" : MINUS}${pct(Math.abs(s.bias_replay), 2)}</td></tr>` +
+    `<tr><td>Grid operators' official forecasts</td><td class="num">${pct(s.mape_official, 2)}</td><td class="num">${s.bias_official >= 0 ? "+" : MINUS}${pct(Math.abs(s.bias_official), 2)}</td></tr></tbody></table></div>` +
+    `<p class="cap">Bias: average signed error (+ means too high). The replay is a diagnosis, not a live result, and isn't counted in the record. ` +
+    `<b>v1.1</b> is the fix: the same frozen model, fed the weather it was trained on, published beside v1 every day. v1 keeps running unchanged, so the difference between them is the fix, measured live. ` +
+    `A second idea, holiday features, didn't pass its pre-set test and wasn't launched (<a href="changelog.html">changelog</a>).</p>` + status + `</details>`;
 }

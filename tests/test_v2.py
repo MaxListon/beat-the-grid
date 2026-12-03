@@ -1,4 +1,4 @@
-"""Model v2 runs beside v1: its calendar inputs are right, and it can never touch v1's model or log."""
+"""v1.1 runs beside v1 and can never touch v1's log; the v2 calendar inputs (not launched) stay correct."""
 import pandas as pd
 
 from grid import live, model
@@ -39,18 +39,17 @@ def test_v2_features_are_calendar_only_and_v1_list_unchanged():
     pd.testing.assert_frame_equal(a[HOLIDAY_V2], b[HOLIDAY_V2])                          # no demand data in them
 
 
-class FakeV2(FakeBooster):
-    def feature_name(self):
-        return FEATURES_V2
-
-
-def test_v2_writes_only_to_its_own_folder(tmp_path, monkeypatch):
+def test_v11_writes_only_to_its_own_folder_and_skips_missing_weather(tmp_path, monkeypatch):
     monkeypatch.setattr(live, "FORECASTS", tmp_path)
     monkeypatch.setattr(live, "REGIONS", {"CISO": {"tz": "America/Los_Angeles"}})
-    monkeypatch.setattr(model, "load", lambda _: {0.1: FakeV2(0.9), 0.5: FakeV2(1.0), 0.9: FakeV2(1.1)})
+    monkeypatch.setattr(model, "load", lambda _: {0.1: FakeBooster(0.9), 0.5: FakeBooster(1.0), 0.9: FakeBooster(1.1)})
     eia, wx = synthetic("CISO", days=60)
     out = live.issue(pd.Timestamp("2025-02-20").date(), eia, wx, now=pd.Timestamp("2025-02-19 12:05", tz="UTC"),
-                     models_dir=tmp_path / "m", folder=tmp_path / "v2", explain_why=False)
+                     folder=tmp_path / "v1.1", explain_why=False, require_weather=True)
     assert len(out) == 24
-    assert (tmp_path / "v2" / "2025-02-20.csv").exists()
-    assert not (tmp_path / "2025-02-20.csv").exists() and not list(tmp_path.glob("v2/*.why.json"))
+    assert (tmp_path / "v1.1" / "2025-02-20.csv").exists()
+    assert not (tmp_path / "2025-02-20.csv").exists() and not list(tmp_path.glob("v1.1/*.why.json"))
+    gap = wx.assign(cloud=wx.cloud.where(wx.ts.dt.date != pd.Timestamp("2025-02-21").date()))   # a hole in tomorrow's weather
+    assert live.issue(pd.Timestamp("2025-02-21").date(), eia, gap, now=pd.Timestamp("2025-02-20 12:05", tz="UTC"),
+                      folder=tmp_path / "v1.1", explain_why=False, require_weather=True) is None
+    assert not (tmp_path / "v1.1" / "2025-02-21.csv").exists()

@@ -15,12 +15,15 @@ import pandas as pd
 from . import eia as eia_mod
 from . import model, weather
 from .config import FORECASTS, ISSUE_HOUR_UTC, MODELS, live_files
-from .features import build_region
+from .features import WEATHER, build_region
 from .regions import REGIONS, unique_points
 
 FROZEN = MODELS / "frozen"
-# Model v2 runs beside v1 with its own frozen files and forecast log; v1 is never changed.
-V2 = {"models": MODELS / "v2", "folder": FORECASTS / "v2"}
+# v1.1: the same frozen model, fed the day-2 weather forecasts it was trained on (v1 reads a live feed
+# that ran ~1.4 C colder; see grid/audit.py). Its own log, scored separately; v1 is never changed.
+# It is switched on by the folder existing.
+V11 = FORECASTS / "v1.1"
+V11_WEATHER_BUDGET_S = 480        # v1.1 may never hold up the commit that publishes v1
 
 
 def recent_eia(days: int = 400) -> pd.DataFrame:
@@ -52,14 +55,19 @@ def live_weather() -> pd.DataFrame:
     return weather.weight_regions(pd.concat(pts, ignore_index=True))
 
 
-def day2_weather() -> pd.DataFrame:
-    """Model v2's weather: the same day-2 forecasts it was trained and backtested on."""
-    pts = [weather.recent_day2_point(n, la, lo) for n, (la, lo) in unique_points().items()]
+def day2_weather(budget_s: float = V11_WEATHER_BUDGET_S) -> pd.DataFrame:
+    """v1.1's weather: the same day-2 forecasts the model was trained and backtested on."""
+    import time
+    t0, pts = time.monotonic(), []
+    for n, (la, lo) in unique_points().items():
+        if time.monotonic() - t0 > budget_s:
+            raise TimeoutError(f"day-2 weather took over {budget_s:.0f}s; v1.1 skips today")
+        pts.append(weather.recent_day2_point(n, la, lo))
     return weather.weight_regions(pd.concat(pts, ignore_index=True))
 
 
 def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestamp | None = None,
-          models_dir=None, folder=None, explain_why: bool = True) -> pd.DataFrame:
+          models_dir=None, folder=None, explain_why: bool = True, require_weather: bool = False) -> pd.DataFrame:
     """Issue one model's forecast for `target`. Defaults are model v1 (frozen/, forecasts/)."""
     now = now or pd.Timestamp.now(tz="UTC")
     folder = folder or FORECASTS
@@ -79,6 +87,9 @@ def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestam
     for ba in REGIONS:
         f = build_region(ba, eia[eia.ba == ba], wx[wx.ba == ba], target_days=pd.DatetimeIndex([pd.Timestamp(target)]))
         f = f[f.level168.notna()]
+        if require_weather and f[WEATHER].isna().any().any():   # never guess: skip the region today
+            print(f"{ba}: weather incomplete for {target}; not issued in {folder.name}")
+            continue
         if f.empty:
             continue
         p = model.predict(models, f)
@@ -86,6 +97,9 @@ def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestam
                                   "local_hour": f.hour.values, **{c: p[c].round(0).values for c in p}}))
         if explain_why:
             why[ba] = explain(models, f, p)
+    if not rows:
+        print(f"no region could be issued for {target} in {folder.name}")
+        return None
     out = pd.concat(rows, ignore_index=True)
     first_hour = pd.to_datetime(out.ts_utc).min()
     if now >= first_hour - pd.Timedelta(hours=1):
@@ -172,14 +186,14 @@ def main() -> None:
     scores = score(eia)
     target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
     issue(target, eia, wx)
-    if V2["models"].exists():             # model v2, once frozen; never allowed to block v1
+    scores11 = None
+    if V11.exists():                      # v1.1: never allowed to block v1
         try:
-            issue(target, eia, day2_weather(), models_dir=V2["models"], folder=V2["folder"], explain_why=False)
+            issue(target, eia, day2_weather(), folder=V11, explain_why=False, require_weather=True)
         except Exception as e:  # noqa: BLE001
-            print(f"v2 forecast not issued: {e}")
-        if V2["folder"].exists():
-            score(eia, V2["folder"])
-    site_data.build_live(eia, scores)
+            print(f"v1.1 forecast not issued: {e}")
+        scores11 = score(eia, V11)
+    site_data.build_live(eia, scores, scores11)
     try:                                   # the share image shows the latest live forecast; never let it block a forecast
         from . import og_image
         og_image.build()

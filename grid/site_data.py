@@ -178,7 +178,7 @@ def _our_forecasts() -> pd.DataFrame:
     return df.sort_values("source").drop_duplicates(["ba", "ts_utc"], keep="last")   # live wins over backtest
 
 
-def build_live(eia: pd.DataFrame, scores: pd.DataFrame) -> None:
+def build_live(eia: pd.DataFrame, scores: pd.DataFrame, scores11: pd.DataFrame | None = None) -> None:
     ours = _our_forecasts()
     now = pd.Timestamp.now(tz="UTC")
     start = now.floor("D") - pd.Timedelta(days=SERIES_DAYS)
@@ -229,6 +229,16 @@ def build_live(eia: pd.DataFrame, scores: pd.DataFrame) -> None:
     live["forecasts_issued"] = len(issued)
     live["voided"] = [{"date": k, **v} for k, v in voided(FORECASTS).items()]
     live["updated_at"] = now.strftime("%Y-%m-%d %H:%M UTC")
+    if scores11 is not None and len(scores11):     # v1.1: same model, day-2 weather (grid/live.py)
+        live["v11"] = {"start_date": scores11.date.min(), "days": int(scores11.date.nunique()),
+                       "by_day": daily_record(scores11)}
+    v11 = live_files(FORECASTS / "v1.1") if (FORECASTS / "v1.1").exists() else []
+    if v11:
+        live.setdefault("v11", {"start_date": None, "days": 0, "by_day": []})
+        live["v11"].update({"first_issued": v11[0].stem, "latest_issued": v11[-1].stem, "forecasts_issued": len(v11)})
+    audit = SITE_DATA / "audit.json"
+    if audit.exists():
+        live["audit"] = json.loads(audit.read_text())
     _dump("live.json", live)
     write_feed(live)
     write_sitemap(now.strftime("%Y-%m-%d"))
