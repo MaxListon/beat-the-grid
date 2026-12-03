@@ -180,7 +180,8 @@ details.more>div,details.more>p{color:var(--ink2);margin:var(--s3) 0 0;max-width
 .sw.band{width:18px;height:10px;border-radius:3px;background:var(--ours-band)}
 .sw.diamond{width:8px;height:8px;border-radius:1px;transform:rotate(45deg)}
 .audit p{max-width:72ch}
-.audit .audit-t{max-width:560px;margin:10px 0}
+.audit .table-wrap{max-width:560px}
+.audit table.audit-t{min-width:420px;margin:10px 0}
 .audit .audit-t td:first-child{white-space:normal}
 
 /* ---- map ---- */
