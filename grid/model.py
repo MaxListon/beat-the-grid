@@ -31,25 +31,29 @@ CALIB_DAYS = 91
 INTERVAL = 0.8
 
 
-def fit(df: pd.DataFrame, n_rounds: int = N_ROUNDS, params: dict | None = None) -> dict:
+def fit(df: pd.DataFrame, n_rounds: int = N_ROUNDS, params: dict | None = None, features: list | None = None,
+        intervals: bool = True) -> dict:
     """Point model on all training data + conformalized quantile regression (CQR) for the 80% range.
 
     The quantile models are fitted on all but the last CALIB_DAYS of training data; on those held-out
     days we measure how far actual demand falls outside the raw range and widen it per region by the
     amount that achieves 80% coverage (Romano, Patterson & Candes 2019).
     """
+    features = features or FEATURES
     df = clean_train(df)
     p = {**BASE_PARAMS, **(params or {})}
-    ds = lgb.Dataset(df[FEATURES], df[TARGET], categorical_feature=["ba_code"], free_raw_data=False)
+    ds = lgb.Dataset(df[features], df[TARGET], categorical_feature=["ba_code"], free_raw_data=False)
     models = {0.5: lgb.train({**p, "objective": "l1"}, ds, num_boost_round=n_rounds)}
+    if not intervals:                      # point forecast only (quick experiments)
+        return models
 
     split = df.local_date.max() - pd.Timedelta(days=CALIB_DAYS)
     fit_q, cal = df[df.local_date <= split], df[df.local_date > split]
-    dq = lgb.Dataset(fit_q[FEATURES], fit_q[TARGET], categorical_feature=["ba_code"], free_raw_data=False)
+    dq = lgb.Dataset(fit_q[features], fit_q[TARGET], categorical_feature=["ba_code"], free_raw_data=False)
     for q in (0.1, 0.9):
         models[q] = lgb.train({**p, **QUANTILE_PARAMS, "objective": "quantile", "alpha": q}, dq,
                               num_boost_round=max(300, n_rounds // 3))
-    lo, hi = models[0.1].predict(cal[FEATURES]), models[0.9].predict(cal[FEATURES])
+    lo, hi = models[0.1].predict(cal[features]), models[0.9].predict(cal[features])
     score = np.maximum(lo - cal[TARGET].values, cal[TARGET].values - hi)
     s = pd.Series(score, index=cal.ba_code.values)
     level = lambda x: np.quantile(x, min(1.0, np.ceil((len(x) + 1) * INTERVAL) / len(x)))  # noqa: E731
@@ -59,8 +63,15 @@ def fit(df: pd.DataFrame, n_rounds: int = N_ROUNDS, params: dict | None = None) 
 
 
 def predict(models: dict, df: pd.DataFrame) -> pd.DataFrame:
-    """Forecast in MW. Quantiles are sorted so p10 <= p50 <= p90 always holds."""
-    X = df[FEATURES]
+    """Forecast in MW. Quantiles are sorted so p10 <= p50 <= p90 always holds.
+
+    Each model reads the inputs it was trained on (their names are stored in the model file), so v1 and
+    v2 can be served side by side. A point-only model returns its p50 in all three columns.
+    """
+    X = df[models[0.5].feature_name()]
+    if 0.1 not in models:
+        p = models[0.5].predict(X) * df["level168"].values
+        return pd.DataFrame({"p10": p, "p50": p, "p90": p}, index=df.index)
     adj = df["ba_code"].map(models.get("cqr", {})).fillna(models.get("cqr_default", 0.0)).values
     raw = np.column_stack([models[0.1].predict(X) - adj, models[0.5].predict(X), models[0.9].predict(X) + adj])
     raw = raw * df["level168"].values[:, None]

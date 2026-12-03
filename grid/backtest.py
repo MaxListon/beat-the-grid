@@ -30,7 +30,9 @@ def folds(last_day: pd.Timestamp):
         start = end
 
 
-def run(feats: pd.DataFrame | None = None) -> pd.DataFrame:
+def run(feats: pd.DataFrame | None = None, features: list | None = None, name: str = "backtest",
+        intervals: bool = True, params: dict | None = None) -> pd.DataFrame:
+    """Same protocol for every model version; `features`/`params` pick the version, `name` the output file."""
     feats = load_inputs() if feats is None else feats
     last_day = feats.loc[feats.demand.notna(), "local_date"].max()
     out = []
@@ -38,7 +40,7 @@ def run(feats: pd.DataFrame | None = None) -> pd.DataFrame:
         t0 = time.time()
         train = feats[feats.local_date <= start - pd.Timedelta(days=2)]
         test = feats[(feats.local_date >= start) & (feats.local_date < end)].copy()
-        models = model.fit(train)
+        models = model.fit(train, features=features, intervals=intervals, params=params)
         test[["p10", "p50", "p90"]] = model.predict(models, test)
         test["naive"] = test.r_lag7d * test.level168           # "same hour last week" baseline
         test["fold"] = i
@@ -47,7 +49,7 @@ def run(feats: pd.DataFrame | None = None) -> pd.DataFrame:
               f"test {start.date()}..{(end - pd.Timedelta(days=1)).date()} ({len(test):,}) "
               f"in {time.time() - t0:.0f}s", flush=True)
     bt = pd.concat(out, ignore_index=True)
-    bt.to_parquet(PROCESSED / "backtest.parquet", index=False)
+    bt.to_parquet(PROCESSED / f"{name}.parquet", index=False)
     return bt
 
 

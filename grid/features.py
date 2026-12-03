@@ -24,6 +24,12 @@ FEATURES = [
 ]
 TARGET = "ratio"
 
+# Model v2 adds calendar context the live record showed v1 lacked (Thanksgiving weekend, the days after
+# a holiday). v1's list above is frozen with its model and never changes.
+HOLIDAY_V2 = ["days_to_holiday", "days_since_holiday", "holiday_weekend", "year_end",
+              "lag7d_holiday", "holidays_in_last_week"]
+FEATURES_V2 = [*FEATURES, *HOLIDAY_V2]
+
 
 def _holiday_dates(years) -> set:
     us = hol.US(years=years)
@@ -35,6 +41,39 @@ def _holiday_dates(years) -> set:
         days.add(pd.Timestamp(y, 12, 24).date())
         days.add(pd.Timestamp(y, 12, 31).date())
     return days
+
+
+def _holiday_context(df: pd.DataFrame, hd: set) -> None:
+    """v2 calendar features, all known in advance (calendar only, no demand data).
+
+    days_to/days_since_holiday: distance to the nearest holiday, capped at 7 (7 = none nearby).
+    holiday_weekend: a Fri-Sun touching a holiday (Thanksgiving weekend, Monday-holiday weekends).
+    year_end: Dec 24 - Jan 1, when offices and schools close for days in a row.
+    lag7d_holiday: the day a week earlier was a holiday, so 'same hour last week' is a poor guide.
+    holidays_in_last_week: holidays among the 7 days before the issue day, which drag down the
+    'last week's average' that every forecast is scaled by.
+    """
+    days = pd.Series(sorted(df["local_date"].dt.date.unique()))
+    one = pd.Timedelta(days=1).to_pytimedelta()
+
+    def dist(day, sign):
+        for k in range(0, 7):
+            if (day + sign * k * one) in hd:
+                return k
+        return 7
+    to = {d: dist(d, 1) for d in days}
+    since = {d: dist(d, -1) for d in days}
+    near = {d: any((d + k * one) in hd for k in range(-2, 3)) for d in days}
+    week = {d: sum((d - k * one) in hd for k in range(2, 9)) for d in days}   # issue day D-1 sees D-8..D-2 fully
+    d = df["local_date"].dt.date
+    df["days_to_holiday"] = d.map(to).astype("int8")
+    df["days_since_holiday"] = d.map(since).astype("int8")
+    dow = df["dow"]
+    df["holiday_weekend"] = ((dow >= 4) & d.map(near)).astype("int8")
+    md = df["local_date"].dt.month * 100 + df["local_date"].dt.day
+    df["year_end"] = ((md >= 1224) | (md <= 101)).astype("int8")
+    df["lag7d_holiday"] = d.map(lambda x: (x - 7 * one) in hd).astype("int8")
+    df["holidays_in_last_week"] = d.map(week).astype("int8")
 
 
 def build_region(ba: str, eia: pd.DataFrame, wx: pd.DataFrame, target_days: pd.DatetimeIndex | None = None) -> pd.DataFrame:
@@ -63,6 +102,7 @@ def build_region(ba: str, eia: pd.DataFrame, wx: pd.DataFrame, target_days: pd.D
     df["near_holiday"] = (d.map(lambda x: (x - pd.Timedelta(days=1).to_pytimedelta()) in hd or
                                 (x + pd.Timedelta(days=1).to_pytimedelta()) in hd)).astype("int8")
     df["is_weekend"] = (df.dow >= 5).astype("int8")
+    _holiday_context(df, hd)
 
     # ---- information cutoff -------------------------------------------------------------
     issue_day = df["local_date"] - pd.Timedelta(days=1)

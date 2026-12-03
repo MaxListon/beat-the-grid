@@ -14,6 +14,10 @@ class FakeBooster:
     """Predicts a constant ratio, so the test checks plumbing, not model quality."""
     def __init__(self, r): self.r = r
 
+    def feature_name(self):
+        from grid.features import FEATURES
+        return FEATURES
+
     def predict(self, X, pred_contrib=False):
         if pred_contrib:   # SHAP-style output: one column per feature + bias, rows sum to the prediction
             out = np.zeros((len(X), X.shape[1] + 1))
