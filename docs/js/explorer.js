@@ -1,8 +1,8 @@
 /* The explorer: one region hour by hour, comparisons, shareable views, 'Find your grid' and the live forecast card. */
-import { st } from "./state.js?v=e91021769f";
-import { $, $$, MINUS, css, fail, gw, pct, reduceMotion, relDay, storeGet, storeSet } from "./util.js?v=e91021769f";
-import { drawSeries, expand, lastDays, legendHTML, loadSeries, statsHTML } from "./charts.js?v=e91021769f";
-import { GAME_LIST, game, newGame } from "./game.js?v=e91021769f";
+import { st } from "./state.js?v=f50280fbad";
+import { $, $$, MINUS, css, fail, gw, pct, reduceMotion, relDay, storeGet, storeSet } from "./util.js?v=f50280fbad";
+import { drawSeries, expand, lastDays, legendHTML, loadSeries, statsHTML } from "./charts.js?v=f50280fbad";
+import { GAME_LIST, game, newGame } from "./game.js?v=f50280fbad";
 
 /* ---------- explorer ---------- */
 export function select(ba) {

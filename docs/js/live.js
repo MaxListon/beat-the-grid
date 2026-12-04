@@ -1,7 +1,7 @@
 /* The live record: track-record calendar, live versus backtest, weekly summary, region table and voided forecasts. */
-import { st } from "./state.js?v=e91021769f";
-import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=e91021769f";
-import { goExplore } from "./regions.js?v=e91021769f";
+import { st } from "./state.js?v=f50280fbad";
+import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=f50280fbad";
+import { goExplore } from "./regions.js?v=f50280fbad";
 
 /* ---------- live ---------- */
 export function voidNote(L) {
@@ -135,7 +135,7 @@ export function auditHTML(L) {
   const won = v11days.filter((d) => d.mape_ours < d.mape_official).length;
   const status = !v || !v.forecasts_issued ? "<p><b>v1.1 is switched on</b> and publishes its first forecast in the next daily run (12:00 UTC).</p>"
     : v11days.length ? `<p><b>v1.1 live so far</b> (${v11days.length} day${v11days.length > 1 ? "s" : ""} since ${day(v11days[0].date)}): <b>${pct(mean("mape_ours"), 2)}</b> vs official <b>${pct(mean("mape_official"), 2)}</b>, closer on ${won} of ${v11days.length}.</p>`
-    : `<p><b>v1.1 has published ${v.forecasts_issued} forecast${v.forecasts_issued > 1 ? "s" : ""}</b> since ${day(v.first_issued)}; its first scores arrive about two days after each day ends.</p>`;
+    : `<p><b>v1.1 has published ${v.forecasts_issued} forecast${v.forecasts_issued > 1 ? "s" : ""}</b>, starting with ${day(v.first_issued)}; its first scores arrive about two days after each day ends.</p>`;
   return `<details class="more audit" open><summary>Live audit: why there's a v1.1</summary>` +
     `<p>Over v1's first ${s.days} live days (${day(s.first)} to ${day(s.last)}) its error ran above the backtest, and it forecast too high on most days. ` +
     `To find out why, I replayed the same frozen model on those days with the inputs it was trained on. The model wasn't the problem: the live job fed it the newest weather forecast, while it learned from weather forecasts made two days ahead (the ones the backtest used). ` +

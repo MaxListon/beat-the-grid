@@ -1,8 +1,8 @@
 /* 'Can you beat the model?': draw the next 24 hours of a real past day, then compare with my model and the operator. */
-import { st } from "./state.js?v=e91021769f";
-import { $, copyText, css, fail, gw, pct, reduceMotion } from "./util.js?v=e91021769f";
-import { expand, loadSeries } from "./charts.js?v=e91021769f";
-import { savedBA } from "./explorer.js?v=e91021769f";
+import { st } from "./state.js?v=f50280fbad";
+import { $, copyText, css, fail, gw, pct, reduceMotion } from "./util.js?v=f50280fbad";
+import { expand, loadSeries } from "./charts.js?v=f50280fbad";
+import { savedBA } from "./explorer.js?v=f50280fbad";
 
 /* ---------- "Can you beat the model?": draw the next 24 hours, then compare with my model and the operator ---------- */
 export const GAME_LIST = () => st.LB.filter((d) => !d.suspect_official).sort((a, b) => b.mean_mw - a.mean_mw).map((d) => d.ba);
