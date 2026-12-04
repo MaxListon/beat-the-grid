@@ -56,13 +56,14 @@ def live_weather() -> pd.DataFrame:
 
 
 def day2_weather(budget_s: float = V11_WEATHER_BUDGET_S) -> pd.DataFrame:
-    """v1.1's weather: the same day-2 forecasts the model was trained and backtested on."""
+    """v1.1's weather: the same day-2 forecasts the model was trained and backtested on.
+
+    Hard time budget, including retries inside each request, so v1.1 can never push the job past its
+    timeout and cost v1 its commit. Out of time -> TimeoutError -> v1.1 skips this run (backups retry)."""
     import time
-    t0, pts = time.monotonic(), []
-    for n, (la, lo) in unique_points().items():
-        if time.monotonic() - t0 > budget_s:
-            raise TimeoutError(f"day-2 weather took over {budget_s:.0f}s; v1.1 skips today")
-        pts.append(weather.recent_day2_point(n, la, lo))
+    t0 = time.monotonic()
+    pts = [weather.recent_day2_point(n, la, lo, deadline=t0 + budget_s) for n, (la, lo) in unique_points().items()]
+    print(f"v1.1 day-2 weather: {len(pts)} points in {time.monotonic() - t0:.0f}s")
     return weather.weight_regions(pd.concat(pts, ignore_index=True))
 
 

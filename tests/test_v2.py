@@ -53,3 +53,28 @@ def test_v11_writes_only_to_its_own_folder_and_skips_missing_weather(tmp_path, m
     assert live.issue(pd.Timestamp("2025-02-21").date(), eia, gap, now=pd.Timestamp("2025-02-20 12:05", tz="UTC"),
                       folder=tmp_path / "v1.1", explain_why=False, require_weather=True) is None
     assert not (tmp_path / "v1.1" / "2025-02-21.csv").exists()
+
+
+def test_v11_weather_never_waits_past_its_deadline(monkeypatch):
+    import time
+
+    import pytest
+    import requests
+
+    from grid import weather
+
+    class Throttled:
+        status_code, text = 429, "rate limited"
+
+    calls, slept = [], []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(k["timeout"]) or Throttled())
+    monkeypatch.setattr(time, "sleep", slept.append)
+    with pytest.raises(TimeoutError):                       # throttled with 60 s left: no 120 s back-off
+        weather._get("u", {}, deadline=time.monotonic() + 60)
+    assert len(calls) == 1 and calls[0] <= 60 and not slept
+    with pytest.raises(TimeoutError):                       # already out of time: no request at all
+        weather._get("u", {}, deadline=time.monotonic() - 1)
+    assert len(calls) == 1
+    with pytest.raises(RuntimeError):                       # v1's path (no deadline) still backs off and retries
+        weather._get("u", {}, tries=2)
+    assert slept == [120, 240]

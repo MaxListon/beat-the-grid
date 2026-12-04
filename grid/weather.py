@@ -31,21 +31,28 @@ PAUSE_S = 1.5   # one request at a time + this pause keeps us under the free tie
 LIVE_URL = "https://api.open-meteo.com/v1/forecast"
 
 
-def _get(url: str, params: dict, tries: int = 6) -> dict:
+def _get(url: str, params: dict, tries: int = 6, deadline: float | None = None) -> dict:
+    """GET with back-off on throttling. With `deadline` (a time.monotonic() value), never waits or
+    blocks past it: raises TimeoutError instead, so an optional caller (v1.1) can't hold up the job."""
     last = None
     for i in range(tries):
+        left = None if deadline is None else deadline - time.monotonic()
+        if left is not None and left <= 1:
+            raise TimeoutError(f"Open-Meteo: out of time ({last})")
         try:
-            r = requests.get(url, params=params, timeout=240, headers={"User-Agent": "beat-the-grid/1.0"})
+            r = requests.get(url, params=params, timeout=240 if left is None else min(240, left),
+                             headers={"User-Agent": "beat-the-grid/1.0"})
         except requests.RequestException as e:   # timeouts while throttled: back off
             last = e
-            time.sleep(min(120 * (i + 1), 600))
-            continue
-        if r.status_code == 429 or r.status_code >= 500:  # rate limit / server: wait and retry
-            last = f"{r.status_code} {r.text[:200]}"
-            time.sleep(min(120 * (i + 1), 600))
-            continue
-        r.raise_for_status()
-        return r.json()
+        else:
+            if r.status_code != 429 and r.status_code < 500:
+                r.raise_for_status()
+                return r.json()
+            last = f"{r.status_code} {r.text[:200]}"   # rate limit / server: wait and retry
+        wait = min(120 * (i + 1), 600)
+        if deadline is not None and time.monotonic() + wait > deadline:
+            raise TimeoutError(f"Open-Meteo: no time left to retry ({last})")
+        time.sleep(wait)
     raise RuntimeError(f"Open-Meteo failed after {tries} tries: {last}")
 
 
@@ -111,19 +118,20 @@ def live_point(name: str, lat: float, lon: float) -> pd.DataFrame:
     return df
 
 
-def recent_day2_point(name: str, lat: float, lon: float, today: dt.date | None = None) -> pd.DataFrame:
-    """Live inputs for model v2: the same day-2 forecasts the backtest trained on, for the last
+def recent_day2_point(name: str, lat: float, lon: float, today: dt.date | None = None,
+                      deadline: float | None = None) -> pd.DataFrame:
+    """Live inputs for v1.1: the same day-2 forecasts the backtest trained on, for the last
     LIVE_PAST_DAYS days through the day after tomorrow. Every value was published before the
     12:00 UTC issue time (checked 2026-12-03: at 11:05 UTC the day-2 values already reach two days out).
 
-    v1 reads Open-Meteo's latest forecast instead, which ran about 1.4 C colder than these over the
-    first live weeks; that mismatch is why v1's live error was higher than its backtest.
+    v1 reads Open-Meteo's latest forecast instead, which the model never saw in training; the live
+    audit (grid/audit.py) shows that mismatch caused most of v1's live over-forecast.
     """
     today = today or dt.date.today()
     js = _get(ARCHIVE_URL, {"latitude": lat, "longitude": lon, "timezone": "UTC",
                             "start_date": (today - dt.timedelta(days=LIVE_PAST_DAYS)).isoformat(),
                             "end_date": (today + dt.timedelta(days=2)).isoformat(),
-                            "hourly": ",".join(f"{v}_{WEATHER_LEAD}" for v in VARS)})
+                            "hourly": ",".join(f"{v}_{WEATHER_LEAD}" for v in VARS)}, deadline=deadline)
     df = _frame(js, suffix=f"_{WEATHER_LEAD}")
     df["point"] = name
     return df

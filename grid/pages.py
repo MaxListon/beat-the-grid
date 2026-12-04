@@ -15,6 +15,9 @@ BASE = "/beat-the-grid/"
 SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
+    ("live", "2026-12-04", [
+        "v1.1's first forecast (2026-12-05) was issued by the 13:30 UTC backup run: in the main run its weather download hit the 8-minute limit and v1.1 skipped, as designed. v1 was unaffected. Fix: that limit now also covers retries inside each request, so a throttled weather server can never hold the job past its timeout and delay v1's commit.",
+    ]),
     ("live", "2026-12-03", [
         "v1.1 switched on. Its first forecast is for 2026-12-05, issued by the daily run on 2026-12-04 and committed like every other forecast; its record counts from that day only.",
         "Live audit: over its first 15 live days v1's error (3.77%) ran above its backtest (3.08%), and it forecast too high on most days. Replaying the same frozen model on those days with the weather inputs it was trained on (forecasts made two days ahead, as in the backtest) gives 2.76%. The live job had been reading the newest weather forecast instead, which the model never saw in training. Reproducible with grid/audit.py; the replay is a diagnosis and is not counted in the live record.",

@@ -117,7 +117,7 @@ python3 -m venv ~/.venvs/beat-the-grid && source ~/.venvs/beat-the-grid/bin/acti
 pip install -r requirements.txt
 python -m grid.build      # download data, backtest, build site data, freeze the model (~3 h, mostly weather download)
 python -m grid.live       # what the daily job runs
-pytest                    # 43 tests: fairness, statistics, live-record rules
+pytest                    # 44 tests: fairness, statistics, live-record rules
 ruff check .              # Python lint
 npm ci && npm run lint && npm run test:browser   # the website: ESLint, then 14 browser tests in real Chrome
 ```
