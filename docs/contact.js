@@ -9,7 +9,11 @@
   if (!form) return;
   const box = document.getElementById("contactBox");
   if (!cfg.formEndpoint) {
-    box.innerHTML = `<p class="sub">The contact form isn't switched on yet. The fastest way to reach me is <a href="${cfg.linkedin}" rel="noopener">LinkedIn</a>.</p>`;
+    const links = [[cfg.resume, "Resume (PDF)"], [cfg.linkedin, "LinkedIn"], [cfg.portfolio, "Other projects"]].filter(([u]) => u)
+      .map(([u, t]) => `<a href="${u}" rel="noopener">${t}</a>`).join(" · ");
+    box.innerHTML = (cfg.email ? `<p class="sub" style="margin-top:0">Email is the fastest way to reach me.</p>` +
+      `<p><a class="btn" href="mailto:${cfg.email}?subject=${encodeURIComponent("Beat the Grid")}">Email me</a></p>` +
+      `<p class="sub">${cfg.email}</p>` : "") + (links ? `<p class="sub">${links}</p>` : "");
     return;
   }
   const loadedAt = Date.now();
