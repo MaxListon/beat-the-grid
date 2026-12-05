@@ -1,6 +1,6 @@
 /* Line charts with a crosshair tooltip, and the hourly series (actual, my forecast and range, official) behind them. */
-import { st } from "./state.js?v=f50280fbad";
-import { VERDICT, css, fd, gw, hideTip, pct, row, showTip } from "./util.js?v=f50280fbad";
+import { st } from "./state.js?v=b5570b8e07";
+import { VERDICT, css, fd, gw, hideTip, pct, row, showTip } from "./util.js?v=b5570b8e07";
 
 const SER = {};
 
@@ -16,9 +16,14 @@ export function expand(d) {
            live: t.map((_, i) => d.live_from != null && i >= d.live_from) };
 }
 export function slice(s, a, b) { const o = {}; for (const k in s) o[k] = s[k].slice(a, b); return o; }
+/* The first hour of the forecast still waiting for its actual demand (tomorrow's live forecast), or the end. */
+export function pendingIdx(s) {
+  const i = s.t.findIndex((_, j) => s.live[j] && s.actual[j] == null);
+  return i >= 0 ? i : s.t.length;
+}
+/* The last `days` days of history, plus the pending live forecast. Scored live days count as history. */
 export function lastDays(s, days) {
-  const liveIdx = s.live.indexOf(true), end = s.t.length, histEnd = liveIdx >= 0 ? liveIdx : end;
-  return slice(s, Math.max(0, histEnd - days * 24), end);
+  return slice(s, Math.max(0, pendingIdx(s) - days * 24), s.t.length);
 }
 export const legendHTML = (compact) =>
   `<span class="key"><i class="sw line" style="background:${css("--actual")}"></i>Actual</span>` +

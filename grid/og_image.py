@@ -64,7 +64,10 @@ def font(kind: str, size: float):
 def _series(hours_before: int = 72) -> dict:
     s = json.loads((SITE_DATA / "series" / "PJM.json").read_text())
     t0 = datetime.strptime(s["t0"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
-    live = s["live_from"] if s["live_from"] is not None else len(s["actual"])
+    n = len(s["actual"])
+    lf = s["live_from"] if s["live_from"] is not None else n
+    # anchor on the forecast still waiting for its actual demand; scored live days count as history
+    live = next((i for i in range(lf, n) if s["actual"][i] is None), n)
     a = max(0, live - hours_before)
     return {"t": [t0 + timedelta(hours=a + i) for i in range(len(s["actual"]) - a)], "live": live - a,
             **{k: s[k][a:] for k in ("actual", "official", "p10", "p50", "p90")}}

@@ -1,8 +1,8 @@
 /* When the model wins: by hour, by month, on peak days; the peak contest; the blend; the worst days. */
-import { st } from "./state.js?v=f50280fbad";
-import { $, $$, MINUS, VERDICT, css, fail, fd, hideTip, pct, row, showTip } from "./util.js?v=f50280fbad";
-import { lineChart } from "./charts.js?v=f50280fbad";
-import { observeReveal } from "./main.js?v=f50280fbad";
+import { st } from "./state.js?v=b5570b8e07";
+import { $, $$, MINUS, VERDICT, css, fail, fd, hideTip, pct, row, showTip } from "./util.js?v=b5570b8e07";
+import { lineChart } from "./charts.js?v=b5570b8e07";
+import { observeReveal } from "./main.js?v=b5570b8e07";
 
 /* ---------- when we win ---------- */
 export function renderWhen() {

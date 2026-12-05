@@ -1,8 +1,8 @@
 /* The top of the page: status pill, version badges, hero findings and chart, scoreboard and the live ticker. */
-import { st } from "./state.js?v=f50280fbad";
-import { $, MINUS, fail, fd, gw, pct, reduceMotion, relDay } from "./util.js?v=f50280fbad";
-import { drawSeries, expand, legendHTML, loadSeries, slice } from "./charts.js?v=f50280fbad";
-import { select } from "./explorer.js?v=f50280fbad";
+import { st } from "./state.js?v=b5570b8e07";
+import { $, MINUS, fail, fd, gw, pct, reduceMotion, relDay } from "./util.js?v=b5570b8e07";
+import { drawSeries, expand, lastDays, legendHTML, loadSeries, pendingIdx } from "./charts.js?v=b5570b8e07";
+import { select } from "./explorer.js?v=b5570b8e07";
 
 /* ---------- status pill + version ---------- */
 export function renderStatus() {
@@ -59,10 +59,8 @@ export async function renderHeroChart() {
   const d = await loadSeries(ba);
   if (!d) { fail(el, "the chart"); return; }
   const all = expand(d);
-  const liveIdx = all.live.indexOf(true);
-  const end = all.t.length, start = Math.max(0, (liveIdx >= 0 ? liveIdx : end) - 72);
-  const sl = slice(all, start, end);
-  const hasLive = sl.live.some(Boolean);
+  const sl = lastDays(all, 3);
+  const hasLive = pendingIdx(all) < all.t.length;
   $("#heroSub").textContent = `Largest US grid · last 3 days${hasLive ? " + the live forecast" : ""}`;
   $("#heroLegend").innerHTML = legendHTML(true);
   drawSeries(el, sl, ba, { animate: !reduceMotion, compact: true, label: `PJM hourly electricity demand over the last three days, with my forecast and the official forecast${hasLive ? ", plus tomorrow's live forecast" : ""}.` });
