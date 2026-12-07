@@ -16,6 +16,7 @@ SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
     ("live", "2026-12-07", [
+        "Two more backup runs a day (18:47 and 21:17 UTC, four in all). On 2026-12-06 GitHub started every scheduled run 7 to 10 hours late; the forecast still went out in time, but more chances make a missed day less likely. A forecast is still never issued before 12:00 UTC or after its day begins.",
         "v1.1 now runs as its own step, after v1's forecast is committed. On Dec 5-7 its weather download timed out in the first run each day and the forecast came from a backup run. With v1 already published, v1.1 can be given a longer time limit (15 minutes) without any risk to v1, and backup runs skip it without downloading anything when it is already issued.",
     ]),
     ("live", "2026-12-04", [

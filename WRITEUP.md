@@ -63,7 +63,7 @@ The model was frozen on 2026-11-15 (published as the [v1.0.0 release](https://gi
 The first days of running it live taught more than the backtest did:
 
 - **A data-feed bug, caught before it counted.** The first live forecast (for 2026-11-16) read demand only from EIA's bulk files, which run more than a day behind, so four inputs the model always had in the backtest were blank. I voided that forecast before its day began, kept the file unchanged in the public log, and switched the live job to EIA's real-time feed. The first valid forecast was for 2026-11-17.
-- **Reliability.** GitHub started the first scheduled run 2 hours 43 minutes late. The job now has two backup runs a day, exact package versions are pinned so the frozen model gives identical forecasts, and a failed run opens a GitHub issue automatically.
+- **Reliability.** GitHub started the first scheduled run 2 hours 43 minutes late. The job now has four backup runs a day, exact package versions are pinned so the frozen model gives identical forecasts, and a failed run opens a GitHub issue automatically.
 - **A safeguard from my own mistake.** A manual test run I started just after midnight UTC began building the next day's forecast 11 hours early, before all its inputs existed. I cancelled it before anything was saved, and the code now refuses to issue a forecast before 12:00 UTC on the day before.
 
 ## Check the numbers yourself

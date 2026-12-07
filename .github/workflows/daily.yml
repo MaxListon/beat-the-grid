@@ -4,7 +4,8 @@ name: Daily forecast
 # forecast with the frozen model, refresh the website data, and commit. The commit timestamp
 # is public proof that each forecast existed before the day it predicts.
 #
-# GitHub sometimes starts scheduled jobs hours late or skips them, so two backup runs follow.
+# GitHub sometimes starts scheduled jobs hours late or skips them, so four backup runs follow
+# (the last two off the top of the hour, when GitHub's queue is busiest).
 # They are harmless when the main run worked: an issued forecast is never overwritten, and the
 # data cutoff (06:00 UTC) is the same whenever the job runs. If a run fails, an issue is opened.
 on:
@@ -12,6 +13,8 @@ on:
     - cron: "0 12 * * *"
     - cron: "30 13 * * *"
     - cron: "0 16 * * *"
+    - cron: "47 18 * * *"
+    - cron: "17 21 * * *"
   workflow_dispatch: {}
 
 permissions:
