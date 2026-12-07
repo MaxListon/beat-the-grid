@@ -78,3 +78,23 @@ def test_v11_weather_never_waits_past_its_deadline(monkeypatch):
     with pytest.raises(RuntimeError):                       # v1's path (no deadline) still backs off and retries
         weather._get("u", {}, tries=2)
     assert slept == [120, 240]
+
+
+def test_v11_step_skips_without_downloading_and_never_raises(tmp_path, monkeypatch, capsys):
+    def boom(*a, **k):
+        raise AssertionError("should not download")
+
+    monkeypatch.setattr(live, "V11", tmp_path / "v1.1")
+    monkeypatch.setattr(live, "day2_weather", boom)
+    monkeypatch.setattr(live, "recent_eia", boom)
+    live.main_v11()                                                       # folder missing: v1.1 is off
+    assert "v1.1 is off" in capsys.readouterr().out
+    (tmp_path / "v1.1").mkdir()
+    target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
+    (tmp_path / "v1.1" / f"{target}.csv").write_text("already here")
+    live.main_v11()                                                       # backup run: nothing to do, no download
+    assert "already issued" in capsys.readouterr().out
+    (tmp_path / "v1.1" / f"{target}.csv").unlink()
+    monkeypatch.setattr(live, "EIA_SNAPSHOT", tmp_path / "missing.parquet")
+    live.main_v11()                                                       # a failure is reported, not raised
+    assert "v1.1 forecast not issued" in capsys.readouterr().out

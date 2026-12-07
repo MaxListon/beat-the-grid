@@ -15,6 +15,9 @@ BASE = "/beat-the-grid/"
 SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
+    ("live", "2026-12-07", [
+        "v1.1 now runs as its own step, after v1's forecast is committed. On Dec 5-7 its weather download timed out in the first run each day and the forecast came from a backup run. With v1 already published, v1.1 can be given a longer time limit (15 minutes) without any risk to v1, and backup runs skip it without downloading anything when it is already issued.",
+    ]),
     ("live", "2026-12-04", [
         "v1.1's first forecast (2026-12-05) was issued by the 13:30 UTC backup run: in the main run its weather download hit the 8-minute limit and v1.1 skipped, as designed. v1 was unaffected. Fix: that limit now also covers retries inside each request, so a throttled weather server can never hold the job past its timeout and delay v1's commit.",
     ]),

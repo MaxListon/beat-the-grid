@@ -5,6 +5,9 @@
      forecasts/YYYY-MM-DD.csv (never overwritten -> the git history is the proof of timing)
   3. rebuild the website data
 
+v1.1 (same model, day-2 weather) runs as a second step, `python -m grid.live v11`, after v1's
+forecast is committed, so a slow weather server can delay or skip v1.1 but never v1.
+
 The model in models/frozen/ was trained once, before launch, and is never retuned on live data.
 """
 import datetime as dt
@@ -19,11 +22,12 @@ from .features import WEATHER, build_region
 from .regions import REGIONS, unique_points
 
 FROZEN = MODELS / "frozen"
-# v1.1: the same frozen model, fed the day-2 weather forecasts it was trained on (v1 reads a live feed
-# that ran ~1.4 C colder; see grid/audit.py). Its own log, scored separately; v1 is never changed.
-# It is switched on by the folder existing.
+# v1.1: the same frozen model, fed the day-2 weather forecasts it was trained on (v1 reads the latest
+# forecast, which the model never saw in training; see grid/audit.py). Its own log, scored separately;
+# v1 is never changed. It is switched on by the folder existing.
 V11 = FORECASTS / "v1.1"
-V11_WEATHER_BUDGET_S = 480        # v1.1 may never hold up the commit that publishes v1
+V11_WEATHER_BUDGET_S = 900        # its own workflow step runs after v1 is committed; the step has a hard timeout too
+EIA_SNAPSHOT = eia_mod.CACHE / "live_eia.parquet"    # v1's demand inputs, reused by the v1.1 step
 
 
 def recent_eia(days: int = 400) -> pd.DataFrame:
@@ -181,19 +185,15 @@ def score(eia: pd.DataFrame, folder=None) -> pd.DataFrame:
 
 
 def main() -> None:
+    """v1: score, issue tomorrow, rebuild the site. Never touches v1.1's weather feed."""
     from . import site_data
     eia = recent_eia()
+    eia.to_parquet(EIA_SNAPSHOT)            # the v1.1 step uses the same demand inputs
     wx = live_weather()
     scores = score(eia)
     target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
     issue(target, eia, wx)
-    scores11 = None
-    if V11.exists():                      # v1.1: never allowed to block v1
-        try:
-            issue(target, eia, day2_weather(), folder=V11, explain_why=False, require_weather=True)
-        except Exception as e:  # noqa: BLE001
-            print(f"v1.1 forecast not issued: {e}")
-        scores11 = score(eia, V11)
+    scores11 = score(eia, V11) if V11.exists() else None
     site_data.build_live(eia, scores, scores11)
     try:                                   # the share image shows the latest live forecast; never let it block a forecast
         from . import og_image
@@ -202,5 +202,29 @@ def main() -> None:
         print(f"share image not updated: {e}")
 
 
+def main_v11() -> None:
+    """v1.1: issue tomorrow with day-2 weather, then refresh the site. Run after v1 is committed.
+
+    Skips without downloading anything when v1.1 is off or tomorrow's v1.1 forecast already exists
+    (backup runs). Any failure is printed, never raised: v1.1 must not fail the daily job.
+    """
+    from . import site_data
+    target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
+    if not V11.exists():
+        print("v1.1 is off")
+        return
+    if (V11 / f"{target.isoformat()}.csv").exists():
+        print(f"v1.1 {target}.csv already issued")
+        return
+    try:
+        fresh = EIA_SNAPSHOT.exists() and dt.date.fromtimestamp(EIA_SNAPSHOT.stat().st_mtime) == dt.date.today()
+        eia = pd.read_parquet(EIA_SNAPSHOT) if fresh else recent_eia()
+        issue(target, eia, day2_weather(), folder=V11, explain_why=False, require_weather=True)
+        site_data.build_live(eia, pd.read_csv(FORECASTS / "live_scores.csv"), score(eia, V11))
+    except Exception as e:  # noqa: BLE001
+        print(f"v1.1 forecast not issued: {e}")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    main_v11() if sys.argv[1:] == ["v11"] else main()

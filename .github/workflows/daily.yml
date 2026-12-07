@@ -25,7 +25,7 @@ concurrency:
 jobs:
   forecast:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,6 +46,22 @@ jobs:
           msg="Daily update"; git diff --cached --name-only | grep -qE "^forecasts/20..-..-..\.csv$" && msg="Forecast issued"
           git commit -m "$msg $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
+      # v1.1 (same model, day-2 weather) runs only after v1 is committed and pushed above. A slow
+      # weather server can delay or skip v1.1 (the backup runs retry), but it can't touch v1 or fail the job.
+      - name: v1.1 forecast (after v1 is published)
+        continue-on-error: true
+        timeout-minutes: 18
+        env:
+          GRID_CACHE: ${{ runner.temp }}/grid-cache
+        run: python -m grid.live v11
+      - name: Commit v1.1 forecast
+        continue-on-error: true
+        run: |
+          git add forecasts/v1.1 docs/data
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          msg="v1.1 update"; git diff --cached --name-only | grep -qE "^forecasts/v1\.1/20..-..-..\.csv$" && msg="v1.1 forecast issued"
+          git commit -m "$msg $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q && git push
       - name: Open an issue if the run failed
         if: failure()
         env:

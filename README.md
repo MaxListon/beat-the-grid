@@ -108,7 +108,7 @@ Every day, each US balancing authority (the organization that keeps its region's
 - **Model.** One global LightGBM model across all regions. It predicts demand as a ratio to the past week's mean, so a 1.6 GW utility and the 94 GW PJM learn from each other. Inputs: recent demand (only what is visible at the cutoff), calendar and holidays, and temperature, humidity, cloud, wind and sunlight forecasts. Quantile models add an 80% prediction interval.
 - **Backtest.** Walk-forward: retrain every quarter on the past only and forecast the next quarter, July 2024 → today. Training data for a test block ends two days before it starts.
 - **Significance.** A Diebold-Mariano test on daily mean absolute percentage error, with Newey-West variance and the Harvey-Leybourne-Newbold correction, then Holm correction across all regions. A region is a **win** or **loss** only if the corrected p < 0.05; otherwise it is a **tie**.
-- **Live.** `models/frozen/` was trained once at launch and is never retuned. `.github/workflows/daily.yml` runs at 12:00 UTC, with backup runs at 13:30 and 16:00 in case GitHub starts it late: it scores finished days, issues tomorrow's forecast to `forecasts/YYYY-MM-DD.csv` (never overwritten, never before 12:00 UTC), and rebuilds the site data. Package versions are pinned so the frozen model gives the same answer every day, and a failed run opens an issue.
+- **Live.** `models/frozen/` was trained once at launch and is never retuned. `.github/workflows/daily.yml` runs at 12:00 UTC, with backup runs at 13:30 and 16:00 in case GitHub starts it late: it scores finished days, issues tomorrow's forecast to `forecasts/YYYY-MM-DD.csv` (never overwritten, never before 12:00 UTC), and rebuilds the site data. v1.1 then runs as a separate step, after v1 is committed, so it can never delay or block v1. Package versions are pinned so the frozen model gives the same answer every day, and a failed run opens an issue.
 
 ## Run it
 
@@ -117,7 +117,7 @@ python3 -m venv ~/.venvs/beat-the-grid && source ~/.venvs/beat-the-grid/bin/acti
 pip install -r requirements.txt
 python -m grid.build      # download data, backtest, build site data, freeze the model (~3 h, mostly weather download)
 python -m grid.live       # what the daily job runs
-pytest                    # 44 tests: fairness, statistics, live-record rules
+pytest                    # 45 tests: fairness, statistics, live-record rules
 ruff check .              # Python lint
 npm ci && npm run lint && npm run test:browser   # the website: ESLint, then 14 browser tests in real Chrome
 ```
