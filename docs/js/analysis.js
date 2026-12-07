@@ -1,8 +1,8 @@
 /* When the model wins: by hour, by month, on peak days; the peak contest; the blend; the worst days. */
-import { st } from "./state.js?v=b5570b8e07";
-import { $, $$, MINUS, VERDICT, css, fail, fd, hideTip, pct, row, showTip } from "./util.js?v=b5570b8e07";
-import { lineChart } from "./charts.js?v=b5570b8e07";
-import { observeReveal } from "./main.js?v=b5570b8e07";
+import { st } from "./state.js?v=dbcf52552f";
+import { $, $$, MINUS, VERDICT, css, fail, fd, hideTip, pct, row, showTip } from "./util.js?v=dbcf52552f";
+import { lineChart } from "./charts.js?v=dbcf52552f";
+import { observeReveal } from "./main.js?v=dbcf52552f";
 
 /* ---------- when we win ---------- */
 export function renderWhen() {
@@ -139,7 +139,10 @@ export function renderBlend() {
   const dark = document.documentElement.getAttribute("data-theme") === "dark" ||
     (!document.documentElement.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
   const ramp = d3.interpolateRgb(dark ? "#1d2a3a" : "#e7f0fc", dark ? "#6da7ec" : "#1c5cab");
-  const ink = (w) => (dark ? (w > 0.6 ? "#0b0b0b" : "#f0efec") : (w > 0.5 ? "#ffffff" : "#0b0b0b"));
+  /* text colour: whichever of light or dark ink contrasts more with the cell (WCAG relative luminance) */
+  const lum = (c) => { const { r, g, b } = d3.rgb(c); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const light = "#ffffff", darkInk = "#000000";   // pure white and black keep every cell at 4.5:1 or better
+  const ink = (w) => { const L = lum(ramp(w)); return (lum(light) + 0.05) / (L + 0.05) >= (L + 0.05) / (lum(darkInk) + 0.05) ? light : darkInk; };
   $("#blendTable").innerHTML = `<caption class="sr-only">Blend weights by region and time of day</caption><thead><tr><th>Region</th>${Object.values(parts).map((p) => `<th class="num">${p}</th>`).join("")}</tr></thead><tbody>` +
     rows.map((d, i) => `<tr${i >= 10 ? ' class="extra"' : ""}><td class="reg"><b>${d.name}</b><span>${d.ba}</span></td>` +
       Object.keys(parts).map((k) => { const w = W[d.ba][k]; return `<td class="w" style="background:${ramp(w)};color:${ink(w)}" title="${d.name}, ${parts[k]}: ${Math.round(w * 100)}% my model">${Math.round(w * 100)}%</td>`; }).join("") + `</tr>`).join("") + `</tbody>`;

@@ -71,6 +71,8 @@ h3{font-size:17px;font-weight:650;margin-bottom:var(--s1)}
 /* ---- accessibility ---- */
 .skip{position:absolute;left:var(--s4);top:-60px;z-index:100;background:var(--link);color:#fff;padding:10px 16px;border-radius:var(--r-sm);font-weight:600;text-decoration:none}
 .skip:focus{top:var(--s3)}
+:root[data-theme="dark"] .skip{color:#0b0b0b}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .skip{color:#0b0b0b}}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px;border-radius:4px}
 
 /* ---- nav ---- */
@@ -336,6 +338,7 @@ footer{padding:var(--s6) 0 var(--s7);color:var(--muted);font-size:13.5px;border-
 footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);justify-content:space-between}
 footer nav{display:flex;flex-wrap:wrap;gap:var(--s4)}
 footer a{color:var(--muted)}
+footer nav a{display:inline-flex;align-items:center;min-height:32px}
 
 /* ---- print: a clean report recruiters can save as PDF ---- */
 @media print{

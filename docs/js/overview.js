@@ -1,8 +1,8 @@
 /* The top of the page: status pill, version badges, hero findings and chart, scoreboard and the live ticker. */
-import { st } from "./state.js?v=b5570b8e07";
-import { $, MINUS, fail, fd, gw, pct, reduceMotion, relDay } from "./util.js?v=b5570b8e07";
-import { drawSeries, expand, lastDays, legendHTML, loadSeries, pendingIdx } from "./charts.js?v=b5570b8e07";
-import { select } from "./explorer.js?v=b5570b8e07";
+import { st } from "./state.js?v=dbcf52552f";
+import { $, MINUS, fail, fd, gw, pct, reduceMotion, relDay } from "./util.js?v=dbcf52552f";
+import { drawSeries, expand, lastDays, legendHTML, loadSeries, pendingIdx } from "./charts.js?v=dbcf52552f";
+import { select } from "./explorer.js?v=dbcf52552f";
 
 /* ---------- status pill + version ---------- */
 export function renderStatus() {
