@@ -43,6 +43,29 @@ def voided(folder: Path | None = None) -> dict:
     return json.loads(f.read_text()) if f.exists() else {}
 
 
+def missed(folder: Path | None = None, today=None) -> dict:
+    """Live days with no forecast file: the daily job didn't run inside that day's issue window
+    (12:00 to 24:00 UTC the day before). Listed on the site so a gap is never silent; a note in
+    forecasts/missed.json gives the specific cause, otherwise a general reason is shown."""
+    import datetime as dt
+    import json
+    folder = folder or FORECASTS
+    have = {f.name[:10] for f in folder.glob("20??-??-??.csv")}
+    if not have:
+        return {}
+    f = folder / "missed.json"
+    notes = json.loads(f.read_text()) if f.exists() else {}
+    today = today or dt.datetime.now(dt.timezone.utc).date()   # today's window closed at 00:00 UTC
+    out, d = {}, dt.date.fromisoformat(min(have))
+    while d <= today:
+        k = d.isoformat()
+        if k not in have:
+            out[k] = notes.get(k, {"reason": "The daily job didn't run inside this day's issue window "
+                                             "(12:00 to 24:00 UTC the day before), so no forecast was published."})
+        d += dt.timedelta(days=1)
+    return out
+
+
 def live_files(folder: Path | None = None, pattern: str = "20??-??-??.csv") -> list:
     """Forecast files in date order, excluding voided days."""
     folder = folder or FORECASTS

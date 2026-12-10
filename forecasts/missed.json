@@ -1,0 +1,8 @@
+{
+ "2026-12-08": {
+  "reason": "GitHub started the scheduled daily runs 11 to 14 hours late, and none ran between 12:00 and 24:00 UTC on Dec 7, so no forecast was published. Nothing was issued afterwards. The schedule now runs every 3 hours so that a late start still lands inside the window."
+ },
+ "2026-12-10": {
+  "reason": "Same cause: the runs scheduled for Dec 9 started after midnight UTC, once the issue window had closed, so no forecast was published. The schedule now runs every 3 hours so that a late start still lands inside the window."
+ }
+}

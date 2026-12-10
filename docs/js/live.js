@@ -1,7 +1,7 @@
-/* The live record: track-record calendar, live versus backtest, weekly summary, region table and voided forecasts. */
-import { st } from "./state.js?v=dbcf52552f";
-import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=dbcf52552f";
-import { goExplore } from "./regions.js?v=dbcf52552f";
+/* The live record: track-record calendar, live versus backtest, weekly summary, region table, voided and missed forecasts. */
+import { st } from "./state.js?v=ed32b9b7fe";
+import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=ed32b9b7fe";
+import { goExplore } from "./regions.js?v=ed32b9b7fe";
 
 /* ---------- live ---------- */
 export function voidNote(L) {
@@ -9,28 +9,33 @@ export function voidNote(L) {
   return v.length ? `<details class="more"><summary>${v.length} voided forecast${v.length > 1 ? "s" : ""}</summary>` +
     v.map((d) => `<p><b>${fd(d.date)}</b>, voided ${fd(d.voided_at_utc, false)} at ${d.voided_at_utc.slice(11, 16)} UTC, before the day began: ${d.reason}</p>`).join("") + `</details>` : "";
 }
+export function missedNote(L) {
+  const m = (L && L.missed) || [];
+  return m.length ? `<details class="more"><summary>${m.length} day${m.length > 1 ? "s" : ""} with no forecast</summary>` +
+    m.map((d) => `<p><b>${fd(d.date)}</b>: ${d.reason}</p>`).join("") + `</details>` : "";
+}
 export function renderLive() {
   const el = $("#liveCard"), L = st.LIVE;
   if (!L || !L.forecasts_issued) {
-    el.innerHTML = `<p style="margin:0">The live record begins on launch day. From then on, every forecast appears in <a href="https://github.com/MaxListon/beat-the-grid/tree/main/forecasts">forecasts/</a> with the time it was committed, and each finished day is scored here automatically.</p>` + voidNote(L);
+    el.innerHTML = `<p style="margin:0">The live record begins on launch day. From then on, every forecast appears in <a href="https://github.com/MaxListon/beat-the-grid/tree/main/forecasts">forecasts/</a> with the time it was committed, and each finished day is scored here automatically.</p>` + voidNote(L) + missedNote(L);
     return;
   }
   const head = `<div class="live-grid">` +
     `<div class="tile"><b>${L.forecasts_issued}</b><span>daily forecast${L.forecasts_issued === 1 ? "" : "s"} published${L.latest_issued ? `, latest for ${fd(L.latest_issued, false)}` : ""}</span></div>` +
     `<div class="tile"><b>${L.days || 0}</b><span>days scored so far</span></div>` +
     `<div class="tile"><b>${L.start_date ? fd(L.start_date, false) : "–"}</b><span>first scored day</span></div></div>`;
-  if (!L.days) { el.innerHTML = head + `<p class="cap">Scores appear once EIA has reported the whole day, usually about two days later.</p>` + voidNote(L); return; }
+  if (!L.days) { el.innerHTML = head + `<p class="cap">Scores appear once EIA has reported the whole day, usually about two days later.</p>` + voidNote(L) + missedNote(L); return; }
   // Same contest as the backtest headline: regions whose official data is unreliable are listed, not counted
   const suspect = new Set(st.LB.filter((d) => d.suspect_official).map((d) => d.ba));
   const rows = L.regions.filter((r) => !suspect.has(r.ba)).sort((a, b) => (b.mape_official - b.mape_ours) - (a.mape_official - a.mape_ours));
   const left = L.regions.filter((r) => suspect.has(r.ba)).map((r) => (st.LB.find((x) => x.ba === r.ba) || {}).name || r.ba);
   const won = rows.filter((r) => r.mape_ours < r.mape_official).length;
-  el.innerHTML = head + weekHTML(L.week) + calendarHTML(L.by_day || []) + auditHTML(L) + (L.expect && (L.by_day || []).length ? `<div class="expect" id="expectChart"></div>` : "") + `<p class="cap">So far my error is lower in <b>${won} of ${rows.length}</b> regions over ${L.days} live day${L.days > 1 ? "s" : ""}. With only a few weeks of data these numbers are noisy; the backtest is the stronger evidence until the live record grows.` +
+  el.innerHTML = head + weekHTML(L.week) + calendarHTML(L.by_day || [], (L.missed || []).map((d) => d.date)) + auditHTML(L) + (L.expect && (L.by_day || []).length ? `<div class="expect" id="expectChart"></div>` : "") + `<p class="cap">So far my error is lower in <b>${won} of ${rows.length}</b> regions over ${L.days} live day${L.days > 1 ? "s" : ""}. With only a few weeks of data these numbers are noisy; the backtest is the stronger evidence until the live record grows.` +
     (left.length ? ` ${left.length > 1 ? left.slice(0, -1).join(", ") + " and " + left[left.length - 1] : left[0]} ${left.length > 1 ? "are" : "is"} left out, as in the backtest, because ${left.length > 1 ? "their" : "its"} official forecast data is unreliable.` : "") + `</p>` +
     `<div class="table-wrap"><table class="lb live-lb" id="liveTable"><thead><tr><th>Region</th><th class="num">Days</th><th class="num">My error</th><th class="num">Official</th><th class="num">Days I was closer</th></tr></thead><tbody>` +
     rows.map((r, i) => { const meta = st.LB.find((x) => x.ba === r.ba) || {}; return `<tr data-ba="${r.ba}" tabindex="0"${i >= 10 ? ' class="extra"' : ""}><td class="reg"><b>${meta.name || r.ba}</b><span>${r.ba}</span></td><td class="num" data-label="Days">${r.days}</td><td class="num" data-label="My error">${pct(r.mape_ours, 2)}</td><td class="num" data-label="Official">${pct(r.mape_official, 2)}</td><td class="num" data-label="Days closer">${r.days_won} of ${r.days}</td></tr>`; }).join("") +
     `</tbody></table></div>` +
-    (rows.length > 12 ? `<button type="button" class="ghost" id="liveMore" aria-expanded="false" aria-controls="liveTable">Show all ${rows.length} regions</button>` : "") + voidNote(L);
+    (rows.length > 12 ? `<button type="button" class="ghost" id="liveMore" aria-expanded="false" aria-controls="liveTable">Show all ${rows.length} regions</button>` : "") + voidNote(L) + missedNote(L);
   bindCalendar(el, L.by_day || []);
   const lm = $("#liveMore");
   if (lm) lm.addEventListener("click", () => { const all = $("#liveTable").classList.toggle("all"); lm.textContent = all ? "Show the first 10 only" : `Show all ${rows.length} regions`; lm.setAttribute("aria-expanded", String(all)); });
@@ -90,17 +95,23 @@ export function drawExpect(el, days, ex, v11 = []) {
 }
 
 /* live track record: one square per scored day, colored by which forecast was closer */
-export function calendarHTML(days) {
+export function calendarHTML(days, missed = []) {
   if (!days.length) return "";
+  const miss = new Set(missed);
   const h = st.S.headline, w = (k) => d3.sum(days, (d) => d[k]) / days.length;
   const mine = w("mape_ours"), off = w("mape_official"), dayWins = days.filter((d) => d.mape_ours < d.mape_official).length;
-  const first = new Date(days[0].date + "T12:00:00Z"), last = new Date(days[days.length - 1].date + "T12:00:00Z");
+  const lastKey = [days[days.length - 1].date, ...missed].sort().pop();
+  const first = new Date(days[0].date + "T12:00:00Z"), last = new Date(lastKey + "T12:00:00Z");
   const start = d3.utcSunday.floor(first), byDate = new Map(days.map((d) => [d.date, d]));
   const weeks = d3.utcWeek.count(start, last) + 1, cs = 16, gap = 3;
   let cells = "";
   for (let t = new Date(start); t <= last; t = d3.utcDay.offset(t, 1)) {
     const key = t.toISOString().slice(0, 10), d = byDate.get(key);
     const col = d3.utcWeek.count(start, t), rowi = t.getUTCDay();
+    if (!d && miss.has(key)) {          // no forecast was issued: outlined, never coloured as a win or loss
+      cells += `<rect class="miss" x="${col * (cs + gap) + 1}" y="${rowi * (cs + gap) + 17}" width="${cs - 2}" height="${cs - 2}" rx="3" role="img" aria-label="${key}: no forecast issued"><title>${key}: no forecast issued</title></rect>`;
+      continue;
+    }
     const fill = !d ? "var(--ring)" : d.mape_ours < d.mape_official ? "var(--ours)" : "var(--official)";
     cells += `<rect x="${col * (cs + gap)}" y="${rowi * (cs + gap) + 16}" width="${cs}" height="${cs}" rx="3" fill="${fill}"${d ? ` data-date="${key}" tabindex="0" role="img" aria-label="${key}: ${d.mape_ours < d.mape_official ? "my model closer" : "official closer"}, mine ${pct(d.mape_ours, 2)}, official ${pct(d.mape_official, 2)}"` : ' aria-hidden="true"'}/>`;
   }
@@ -109,9 +120,11 @@ export function calendarHTML(days) {
     `<text class="lbl" x="${d3.utcWeek.count(start, m) * (cs + gap)}" y="11">${d3.utcFormat("%b")(m)}</text>`).join("");
   const Wd = weeks * (cs + gap);
   return `<div class="track"><div class="track-head"><h3>Track record</h3>` +
-    `<span class="key"><i class="sw" style="background:var(--ours)"></i>My model closer</span><span class="key"><i class="sw" style="background:var(--official)"></i>Official closer</span></div>` +
+    `<span class="key"><i class="sw" style="background:var(--ours)"></i>My model closer</span><span class="key"><i class="sw" style="background:var(--official)"></i>Official closer</span>` +
+    (miss.size ? `<span class="key"><i class="sw miss"></i>No forecast issued</span>` : "") + `</div>` +
     `<div class="track-cal"><svg width="${Wd}" height="${7 * (cs + gap) + 16}" viewBox="0 0 ${Wd} ${7 * (cs + gap) + 16}">${mlabels}${cells}</svg></div>` +
     `<p class="cap">Live so far: my demand-weighted error <b>${pct(mine, 2)}</b> vs official <b>${pct(off, 2)}</b>, closer on <b>${dayWins} of ${days.length}</b> day${days.length > 1 ? "s" : ""}. ` +
+    (miss.size ? `${miss.size} day${miss.size > 1 ? "s" : ""} had no forecast because the daily job ran too late; ${miss.size > 1 ? "they are" : "it is"} outlined and not scored (details below). ` : "") +
     `In the backtest it was ${pct(h.load_weighted_mape_ours, 2)} vs ${pct(h.load_weighted_mape_official, 2)}; if the live numbers stay close to that, the backtest held up.</p></div>`;
 }
 export function bindCalendar(el, days) {

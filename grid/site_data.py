@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import blend, misses, peaks, sql_data, value
-from .config import BACKTEST_START, FORECASTS, PROCESSED, SITE_DATA, live_files, voided
+from .config import BACKTEST_START, FORECASTS, PROCESSED, SITE_DATA, live_files, missed, voided
 from .evaluate import breakdowns, headline, leaderboard, scoreable
 from .regions import REGIONS, region_points
 from .stats import diebold_mariano
@@ -228,6 +228,7 @@ def build_live(eia: pd.DataFrame, scores: pd.DataFrame, scores11: pd.DataFrame |
     (SITE_DATA / "why.json").write_text(why[-1].read_text().replace("NaN", "null") if why else '{"target":null,"regions":{}}')
     live["forecasts_issued"] = len(issued)
     live["voided"] = [{"date": k, **v} for k, v in voided(FORECASTS).items()]
+    live["missed"] = [{"date": k, **v} for k, v in missed(FORECASTS).items()]
     live["updated_at"] = now.strftime("%Y-%m-%d %H:%M UTC")
     if scores11 is not None and len(scores11):     # v1.1: same model, day-2 weather (grid/live.py)
         live["v11"] = {"start_date": scores11.date.min(), "days": int(scores11.date.nunique()),

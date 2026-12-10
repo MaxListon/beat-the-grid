@@ -110,3 +110,16 @@ def test_refuses_to_issue_before_the_issue_time(isolated):
     eia, wx = synthetic("CISO", days=60)
     out = live.issue(pd.Timestamp("2025-02-20").date(), eia, wx, now=pd.Timestamp("2025-02-19 00:28", tz="UTC"))
     assert out is None and not (isolated / "2025-02-20.csv").exists()
+
+
+def test_missed_days_are_listed_with_a_reason(tmp_path):
+    import datetime as dt
+    from grid.config import missed
+    for d in ("2026-12-01", "2026-12-02", "2026-12-04"):
+        (tmp_path / f"{d}.csv").write_text("x")
+    (tmp_path / "missed.json").write_text(json.dumps({"2026-12-03": {"reason": "late run"}}))
+    m = missed(tmp_path, today=dt.date(2026, 12, 5))
+    assert list(m) == ["2026-12-03", "2026-12-05"]          # a gap, and today (its window closed at 00:00 UTC)
+    assert m["2026-12-03"]["reason"] == "late run"
+    assert "issue window" in m["2026-12-05"]["reason"]
+    assert missed(tmp_path, today=dt.date(2026, 12, 4)) == {"2026-12-03": {"reason": "late run"}}

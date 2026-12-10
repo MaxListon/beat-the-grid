@@ -1,13 +1,13 @@
 /* Start-up and navigation: loads the data, draws sections lazily as they approach, and makes in-page jumps land exactly. */
-import { st } from "./state.js?v=dbcf52552f";
-import { $, $$, copyText, fail, reduceMotion } from "./util.js?v=dbcf52552f";
-import { renderFindings, renderHeroChart, renderLiveStrip, renderScoreboard, renderStatus, renderTicker, renderVersion } from "./overview.js?v=dbcf52552f";
-import { renderMap, renderTable, setFilter, toggleTable } from "./regions.js?v=dbcf52552f";
-import { downloadCSV, renderCompare, renderExplorer, renderFindGrid, savedBA, select, syncView, viewFromHash, viewLink } from "./explorer.js?v=dbcf52552f";
-import { bindGlossary, glossify } from "./glossary.js?v=dbcf52552f";
-import { drawGame, game, renderGame } from "./game.js?v=dbcf52552f";
-import { renderBlend, renderMisses, renderPeaks, renderWhen, togglePeaks } from "./analysis.js?v=dbcf52552f";
-import { renderLive } from "./live.js?v=dbcf52552f";
+import { st } from "./state.js?v=ed32b9b7fe";
+import { $, $$, copyText, fail, reduceMotion } from "./util.js?v=ed32b9b7fe";
+import { renderFindings, renderHeroChart, renderLiveStrip, renderScoreboard, renderStatus, renderTicker, renderVersion } from "./overview.js?v=ed32b9b7fe";
+import { renderMap, renderTable, setFilter, toggleTable } from "./regions.js?v=ed32b9b7fe";
+import { downloadCSV, renderCompare, renderExplorer, renderFindGrid, savedBA, select, syncView, viewFromHash, viewLink } from "./explorer.js?v=ed32b9b7fe";
+import { bindGlossary, glossify } from "./glossary.js?v=ed32b9b7fe";
+import { drawGame, game, renderGame } from "./game.js?v=ed32b9b7fe";
+import { renderBlend, renderMisses, renderPeaks, renderWhen, togglePeaks } from "./analysis.js?v=ed32b9b7fe";
+import { renderLive } from "./live.js?v=ed32b9b7fe";
 
 /* ---------- page behaviour: side menu, reveal ---------- */
 export function scrollSpy() {
