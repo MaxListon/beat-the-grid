@@ -12,12 +12,13 @@ The model in models/frozen/ was trained once, before launch, and is never retune
 """
 import datetime as dt
 import json
+import time
 
 import pandas as pd
 
 from . import eia as eia_mod
 from . import model, weather
-from .config import FORECASTS, ISSUE_HOUR_UTC, MODELS, live_files
+from .config import FORECASTS, ISSUE_HOUR_UTC, MODELS, WEATHER_LEAD, live_files
 from .features import WEATHER, build_region
 from .regions import REGIONS, unique_points
 
@@ -28,6 +29,21 @@ FROZEN = MODELS / "frozen"
 V11 = FORECASTS / "v1.1"
 V11_WEATHER_BUDGET_S = 900        # its own workflow step runs after v1 is committed; the step has a hard timeout too
 EIA_SNAPSHOT = eia_mod.CACHE / "live_eia.parquet"    # v1's demand inputs, reused by the v1.1 step
+# v1.1's day-2 weather, one file per point and target day. The workflow keeps this folder between runs
+# (actions/cache), so a run that times out part-way keeps what it fetched and the next run finishes it.
+DAY2_CACHE = weather.CACHE / "day2"
+
+
+def issue_opens(target: dt.date) -> pd.Timestamp:
+    """Forecasts for `target` may be issued from 12:00 UTC the day before (see issue())."""
+    return pd.Timestamp(target, tz="UTC") - pd.Timedelta(days=1) + pd.Timedelta(hours=ISSUE_HOUR_UTC)
+
+
+def due(target: dt.date, folder=None, now: pd.Timestamp | None = None) -> bool:
+    """True when `target` still needs a forecast and its window is open, so a run only downloads
+    weather when it can use it (runs every 3 hours would otherwise hammer the weather servers)."""
+    now = now or pd.Timestamp.now(tz="UTC")
+    return not ((folder or FORECASTS) / f"{target.isoformat()}.csv").exists() and now >= issue_opens(target)
 
 
 def recent_eia(days: int = 400) -> pd.DataFrame:
@@ -59,21 +75,50 @@ def live_weather() -> pd.DataFrame:
     return weather.weight_regions(pd.concat(pts, ignore_index=True))
 
 
-def day2_weather(budget_s: float = V11_WEATHER_BUDGET_S) -> pd.DataFrame:
+def _covers(p: pd.DataFrame, target: dt.date) -> bool:
+    """A cached point is reusable only if every variable is filled for the whole target day in every US
+    time zone (00:00 UTC that day to 09:00 UTC the next). Hours published later are fetched again."""
+    lo = pd.Timestamp(target, tz="UTC")
+    w = p[(p.ts > lo) & (p.ts <= lo + pd.Timedelta(hours=33))]
+    return len(w) == 33 and not w[list(weather.VARS.values())].isna().any().any()
+
+
+def day2_weather(target: dt.date, budget_s: float = V11_WEATHER_BUDGET_S) -> pd.DataFrame:
     """v1.1's weather: the same day-2 forecasts the model was trained and backtested on.
 
     Hard time budget, including retries inside each request, so v1.1 can never push the job past its
-    timeout and cost v1 its commit. Out of time -> TimeoutError -> v1.1 skips this run (backups retry)."""
-    import time
+    timeout and cost v1 its commit. Out of time -> TimeoutError -> v1.1 skips this run. Each point is
+    saved as soon as it arrives, so the next run (every 3 hours) resumes instead of starting over."""
     t0 = time.monotonic()
-    pts = [weather.recent_day2_point(n, la, lo, deadline=t0 + budget_s) for n, (la, lo) in unique_points().items()]
-    print(f"v1.1 day-2 weather: {len(pts)} points in {time.monotonic() - t0:.0f}s")
+    DAY2_CACHE.mkdir(parents=True, exist_ok=True)
+    for old in DAY2_CACHE.glob("*.parquet"):          # keep only recent target days
+        if old.name[:10] < (target - dt.timedelta(days=3)).isoformat():
+            old.unlink()
+    pts, fetched = [], 0
+    for n, (la, lo) in unique_points().items():
+        path = DAY2_CACHE / f"{target.isoformat()}__{n.replace(' ', '_')}.parquet"
+        if path.exists():
+            p = pd.read_parquet(path)
+            if _covers(p, target):
+                pts.append(p)
+                continue
+        p = weather.recent_day2_point(n, la, lo, deadline=t0 + budget_s)
+        p.to_parquet(path, index=False)
+        fetched += 1
+        pts.append(p)
+    print(f"v1.1 day-2 weather: {len(pts)} points ({fetched} downloaded, {len(pts) - fetched} kept from "
+          f"earlier runs) in {time.monotonic() - t0:.0f}s")
     return weather.weight_regions(pd.concat(pts, ignore_index=True))
 
 
 def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestamp | None = None,
-          models_dir=None, folder=None, explain_why: bool = True, require_weather: bool = False) -> pd.DataFrame:
-    """Issue one model's forecast for `target`. Defaults are model v1 (frozen/, forecasts/)."""
+          models_dir=None, folder=None, explain_why: bool = True, require_weather: bool = False,
+          weather_lead: str | None = None) -> pd.DataFrame:
+    """Issue one model's forecast for `target`. Defaults are model v1 (frozen/, forecasts/).
+
+    `weather_lead`: the kind of weather forecast the model was trained on. When given, the weather
+    passed in must be the same kind (weather.weight_regions records it), or nothing is issued.
+    v1 passes none on purpose: it is the unchanged control that reads the latest forecast."""
     now = now or pd.Timestamp.now(tz="UTC")
     folder = folder or FORECASTS
     path = folder / f"{target.isoformat()}.csv"
@@ -83,10 +128,14 @@ def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestam
     # Never issue early: before 12:00 UTC on the day before, the newest demand the backtest allowed
     # (up to 06:00 UTC) may not be published yet, so some inputs would be blank. A run at another
     # hour (manual, or a schedule that fires early) just scores and refreshes the site.
-    opens = pd.Timestamp(target, tz="UTC") - pd.Timedelta(days=1) + pd.Timedelta(hours=ISSUE_HOUR_UTC)
+    opens = issue_opens(target)
     if now < opens:
         print(f"Not issuing {path.name} yet: forecasts for {target} are issued from {opens:%Y-%m-%d %H:%M} UTC")
         return None
+    got = wx.attrs.get("weather_lead")
+    if weather_lead and got != weather_lead:     # training-serving mismatch: refuse rather than publish
+        raise ValueError(f"Weather mismatch: the model was trained on '{weather_lead}' weather forecasts "
+                         f"but was given '{got}'. Nothing issued for {target}.")
     models = model.load(models_dir or FROZEN)
     rows, why = [], {}
     for ba in REGIONS:
@@ -189,10 +238,13 @@ def main() -> None:
     from . import site_data
     eia = recent_eia()
     eia.to_parquet(EIA_SNAPSHOT)            # the v1.1 step uses the same demand inputs
-    wx = live_weather()
     scores = score(eia)
-    target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
-    issue(target, eia, wx)
+    now = pd.Timestamp.now(tz="UTC")
+    target = (now + pd.Timedelta(days=1)).date()
+    if due(target, now=now):               # weather is only needed when there is a forecast to issue
+        issue(target, eia, live_weather(), now=now)
+    else:
+        issue(target, eia, pd.DataFrame(), now=now)   # prints why nothing is issued; never reads the weather
     scores11 = score(eia, V11) if V11.exists() else None
     site_data.build_live(eia, scores, scores11)
     try:                                   # the share image shows the latest live forecast; never let it block a forecast
@@ -205,8 +257,8 @@ def main() -> None:
 def main_v11() -> None:
     """v1.1: issue tomorrow with day-2 weather, then refresh the site. Run after v1 is committed.
 
-    Skips without downloading anything when v1.1 is off or tomorrow's v1.1 forecast already exists
-    (backup runs). Any failure is printed, never raised: v1.1 must not fail the daily job.
+    Skips without downloading anything when v1.1 is off, tomorrow's v1.1 forecast already exists, or its
+    issue window hasn't opened. Any failure is printed, never raised: v1.1 must not fail the daily job.
     """
     from . import site_data
     target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
@@ -216,10 +268,14 @@ def main_v11() -> None:
     if (V11 / f"{target.isoformat()}.csv").exists():
         print(f"v1.1 {target}.csv already issued")
         return
+    if not due(target, V11):
+        print(f"v1.1: not issuing {target}.csv yet: the window opens {issue_opens(target):%Y-%m-%d %H:%M} UTC")
+        return
     try:
         fresh = EIA_SNAPSHOT.exists() and dt.date.fromtimestamp(EIA_SNAPSHOT.stat().st_mtime) == dt.date.today()
         eia = pd.read_parquet(EIA_SNAPSHOT) if fresh else recent_eia()
-        issue(target, eia, day2_weather(), folder=V11, explain_why=False, require_weather=True)
+        issue(target, eia, day2_weather(target), folder=V11, explain_why=False, require_weather=True,
+              weather_lead=WEATHER_LEAD)
         site_data.build_live(eia, pd.read_csv(FORECASTS / "live_scores.csv"), score(eia, V11))
     except Exception as e:  # noqa: BLE001
         print(f"v1.1 forecast not issued: {e}")

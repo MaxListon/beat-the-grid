@@ -32,6 +32,14 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # v1.1's day-2 weather is saved point by point and kept between runs, so a run that hits a slow
+      # weather server keeps what it downloaded and the next run (3 hours later) only fetches the rest.
+      - name: Restore v1.1 weather from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/grid-cache/day2
+          key: v11-day2-${{ github.run_id }}
+          restore-keys: v11-day2-
       - name: Score past days, issue tomorrow, rebuild site data
         env:
           GRID_CACHE: ${{ runner.temp }}/grid-cache

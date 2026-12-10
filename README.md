@@ -95,7 +95,7 @@ Every day, each US balancing authority (the organization that keeps its region's
 
 | Rule | Why |
 |---|---|
-| Each forecast covers one **local calendar day** and is issued at **12:00 UTC the day before** (4 am Pacific, 7 am Eastern). | Matches the "day-ahead" timing of the official forecasts. |
+| Each forecast covers one **local calendar day** and is issued from **12:00 UTC the day before** (4 am Pacific, 7 am Eastern). | Matches the "day-ahead" timing of the official forecasts. |
 | The model may only use demand reported up to **06:00 UTC** on the issue day. | Allows a 6-hour reporting lag. `tests/test_fairness.py` scrambles every later value and checks that the inputs don't change. |
 | Weather inputs are archived **forecasts made ≥ 48 hours ahead**, never observed weather. | Using actual weather would be cheating; the model must forecast with the same uncertainty a forecaster faces. |
 | Both forecasts are scored on **exactly the same hours**. | No region or hour is dropped for one side only. |
@@ -108,7 +108,7 @@ Every day, each US balancing authority (the organization that keeps its region's
 - **Model.** One global LightGBM model across all regions. It predicts demand as a ratio to the past week's mean, so a 1.6 GW utility and the 94 GW PJM learn from each other. Inputs: recent demand (only what is visible at the cutoff), calendar and holidays, and temperature, humidity, cloud, wind and sunlight forecasts. Quantile models add an 80% prediction interval.
 - **Backtest.** Walk-forward: retrain every quarter on the past only and forecast the next quarter, July 2024 → today. Training data for a test block ends two days before it starts.
 - **Significance.** A Diebold-Mariano test on daily mean absolute percentage error, with Newey-West variance and the Harvey-Leybourne-Newbold correction, then Holm correction across all regions. A region is a **win** or **loss** only if the corrected p < 0.05; otherwise it is a **tie**.
-- **Live.** `models/frozen/` was trained once at launch and is never retuned. `.github/workflows/daily.yml` runs at 12:00 UTC, with backup runs at 13:30, 16:00, 18:47 and 21:17 in case GitHub starts it late or skips it: it scores finished days, issues tomorrow's forecast to `forecasts/YYYY-MM-DD.csv` (never overwritten, never before 12:00 UTC), and rebuilds the site data. v1.1 then runs as a separate step, after v1 is committed, so it can never delay or block v1. Package versions are pinned so the frozen model gives the same answer every day, and a failed run opens an issue.
+- **Live.** `models/frozen/` was trained once at launch and is never retuned. `.github/workflows/daily.yml` runs every 3 hours, because GitHub can start scheduled jobs many hours late (11 to 14 hours in December 2026, which cost two forecasts): it scores finished days, issues tomorrow's forecast once its window opens to `forecasts/YYYY-MM-DD.csv` (never overwritten, never before 12:00 UTC), and rebuilds the site data. v1.1 then runs as a separate step, after v1 is committed, so it can never delay or block v1. Package versions are pinned so the frozen model gives the same answer every day, and a failed run opens an issue.
 
 ## Run it
 
@@ -133,7 +133,7 @@ Full write-up, including what didn't work: [WRITEUP.md](WRITEUP.md).
 - Some operators may refresh their "day-ahead" forecast closer to real time. EIA doesn't publish when each forecast was made, and any later refresh would give them an edge here.
 - Weather comes from up to three cities per region. Five per region was tested on the tuning window and didn't help (3.98% vs 4.00%).
 - Archived humidity, cloud, wind and sunlight forecasts only start in February 2024, so scoring starts July 2024 (2022–mid-2024 is training only).
-- v1's live forecasts read the latest weather forecast available at issue time, while the model learned on two-day-ahead forecasts. The live audit (`grid/audit.py`) replays the live days with the backtest's inputs and finds this mismatch caused most of v1's live over-forecast, so the live record runs worse than the backtest. v1.1 (same frozen model, two-day-ahead weather) removes the mismatch. It was switched on 2026-12-03 (first forecast: 2026-12-05) and is logged separately in `forecasts/v1.1/`, counting only from that day. v1's record stays as published.
+- v1's live forecasts read the latest weather forecast available at issue time, while the model learned on two-day-ahead forecasts. The live audit (`grid/audit.py`) replays the live days with the backtest's inputs and finds this mismatch caused most of v1's live over-forecast, so the live record runs worse than the backtest. v1.1 (same frozen model, two-day-ahead weather) removes the mismatch. Checked on real data, v1.1's weather matches the backtest's hour for hour, while v1's feed differed by about 1.9 °C in temperature and 19 points of cloud cover (one weather location, checked over a week in December 2026). Every weather table now records which kind of forecast it holds, and the live job refuses to issue v1.1 from any other kind (`tests/test_weather_parity.py`). It was switched on 2026-12-03 (first forecast: 2026-12-05) and is logged separately in `forecasts/v1.1/`, counting only from that day. v1's record stays as published.
 
 ## How it fits together
 

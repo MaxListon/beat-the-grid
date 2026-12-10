@@ -11,7 +11,7 @@ Every US balancing authority publishes a day-ahead forecast of hourly electricit
 - **Prices:** EIA wholesale market data (ICE), 2026 on-peak hub prices. These are used only for the dollar illustration.
 
 ## The rules
-1. Each forecast covers one local day and is issued at 12:00 UTC the day before. It may use demand data only up to 06:00 UTC that morning. A test scrambles every later value and checks that the model's inputs don't change.
+1. Each forecast covers one local day and is issued from 12:00 UTC the day before. It may use demand data only up to 06:00 UTC that morning. A test scrambles every later value and checks that the model's inputs don't change.
 2. Weather inputs are forecasts that existed before the issue time. I considered fresher "one day ahead" archived forecasts and **rejected** them, because for most target hours they come from model runs published after the issue time.
 3. Regions were selected on data coverage alone: 34 regions (≥ 1,500 MW, ≥ 90% coverage).
 4. Regions whose official forecast has a median error above 10% (FPC, PSCO, PSEI) are excluded from the headline. Their "forecast" doesn't match their reported demand. This rule was set before scoring.
@@ -64,6 +64,8 @@ The first days of running it live taught more than the backtest did:
 
 - **A data-feed bug, caught before it counted.** The first live forecast (for 2026-11-16) read demand only from EIA's bulk files, which run more than a day behind, so four inputs the model always had in the backtest were blank. I voided that forecast before its day began, kept the file unchanged in the public log, and switched the live job to EIA's real-time feed. The first valid forecast was for 2026-11-17.
 - **Reliability.** GitHub started the first scheduled run 2 hours 43 minutes late. The job now has four backup runs a day, exact package versions are pinned so the frozen model gives identical forecasts, and a failed run opens a GitHub issue automatically.
+- **Training-serving mismatch.** Over the first 15 live days, v1's error ran above the backtest and it forecast too high on most days. Replaying the same frozen model on those days with the backtest's inputs cut its error from 3.77% to 2.76% and its bias from +1.93% to +0.30%. The cause was the weather input: the model learned from forecasts made two days ahead, but the live job fed it the newest forecast. At one weather location checked over a week, the two differed by about 1.9 °C and 19 points of cloud cover on average. v1.1, the same model with the right weather, has run beside v1 since 2026-12-05. Weather tables now record which kind of forecast they hold, and the live job refuses a mismatch.
+- **Missed days.** In December GitHub started the scheduled runs 11 to 14 hours late, after the issue window had closed, so no forecasts were published for 2026-12-08 and 2026-12-10. Both runs reported success, so nothing flagged it. The job now runs every 3 hours, and the track record lists days with no forecast.
 - **A safeguard from my own mistake.** A manual test run I started just after midnight UTC began building the next day's forecast 11 hours early, before all its inputs existed. I cancelled it before anything was saved, and the code now refuses to issue a forecast before 12:00 UTC on the day before.
 
 ## Check the numbers yourself

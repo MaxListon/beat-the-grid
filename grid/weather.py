@@ -4,7 +4,12 @@ Backtest: Open-Meteo Previous Runs API, variables suffixed `_previous_day2`, i.e
 the model predicted >= 48 h before the target hour. Every number used was published before
 our 12:00 UTC issue time, so the backtest cannot peek at the actual weather.
 
-Live: Open-Meteo Forecast API (the forecast as published at run time).
+Live: v1.1 reads the same day-2 forecasts (recent_day2_point). v1 reads the Open-Meteo Forecast API
+(the latest forecast at run time), which the model never trained on; it is kept unchanged as the control.
+
+Every frame records which kind of forecast it holds (`lead`: "previous_day2" or "latest"), and
+weight_regions() passes it on as `attrs["weather_lead"]`, so live.issue() can refuse a model input
+that doesn't match what the model was trained on (the training-serving mismatch found in Dec 2026).
 
 Output: data/processed/weather.parquet  (ba, ts [UTC end-of-hour], temp, dewpoint, cloud, wind, solar)
         population-weighted across each region's points.
@@ -102,6 +107,7 @@ def archive_point(name: str, lat: float, lon: float, end: dt.date) -> pd.DataFra
         time.sleep(PAUSE_S)  # be gentle: the free API throttles bursts of heavy archive queries
     df = pd.concat(out, ignore_index=True)
     df["point"] = name
+    df["lead"] = WEATHER_LEAD
     return df
 
 
@@ -115,6 +121,7 @@ def live_point(name: str, lat: float, lon: float) -> pd.DataFrame:
                          "forecast_days": 3, "hourly": ",".join(VARS)})
     df = _frame(js)
     df["point"] = name
+    df["lead"] = "latest"
     return df
 
 
@@ -134,6 +141,7 @@ def recent_day2_point(name: str, lat: float, lon: float, today: dt.date | None =
                             "hourly": ",".join(f"{v}_{WEATHER_LEAD}" for v in VARS)}, deadline=deadline)
     df = _frame(js, suffix=f"_{WEATHER_LEAD}")
     df["point"] = name
+    df["lead"] = WEATHER_LEAD
     return df
 
 
@@ -151,7 +159,10 @@ def weight_regions(points: pd.DataFrame) -> pd.DataFrame:
         agg = vals.mul(m.w, axis=0).groupby(m.ts).sum(min_count=1) / wts.groupby(m.ts).sum().replace(0, float("nan"))
         agg["ba"] = ba
         rows.append(agg.reset_index())
-    return pd.concat(rows, ignore_index=True)
+    out = pd.concat(rows, ignore_index=True)
+    leads = set(points["lead"].dropna()) if "lead" in points else set()
+    out.attrs["weather_lead"] = leads.pop() if len(leads) == 1 else ("mixed" if leads else None)
+    return out
 
 
 def build(end: dt.date | None = None) -> pd.DataFrame:

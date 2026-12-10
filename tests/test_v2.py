@@ -95,6 +95,10 @@ def test_v11_step_skips_without_downloading_and_never_raises(tmp_path, monkeypat
     live.main_v11()                                                       # backup run: nothing to do, no download
     assert "already issued" in capsys.readouterr().out
     (tmp_path / "v1.1" / f"{target}.csv").unlink()
+    monkeypatch.setattr(live, "due", lambda *a, **k: False)
+    live.main_v11()                                                       # window not open yet: no download
+    assert "not issuing" in capsys.readouterr().out
+    monkeypatch.setattr(live, "due", lambda *a, **k: True)
     monkeypatch.setattr(live, "EIA_SNAPSHOT", tmp_path / "missing.parquet")
     live.main_v11()                                                       # a failure is reported, not raised
     assert "v1.1 forecast not issued" in capsys.readouterr().out
