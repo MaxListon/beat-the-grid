@@ -114,6 +114,7 @@ def test_refuses_to_issue_before_the_issue_time(isolated):
 
 def test_missed_days_are_listed_with_a_reason(tmp_path):
     import datetime as dt
+
     from grid.config import missed
     for d in ("2026-12-01", "2026-12-02", "2026-12-04"):
         (tmp_path / f"{d}.csv").write_text("x")
