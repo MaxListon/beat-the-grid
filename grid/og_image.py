@@ -78,9 +78,11 @@ def _chart(d: ImageDraw.ImageDraw, box, k: float) -> None:
     d.rectangle(box, fill=SURFACE, outline=GRID, width=round(1.5 * k))
     d.rectangle([x0, y0, x1, y0 + 3 * k], fill=INK)                      # the site's ink rule on top of every card
     d.text((x0 + 26 * k, y0 + 22 * k), "PJM Interconnection", font=font("serif", 25 * k), fill=INK)
-    d.text((x0 + 26 * k, y0 + 56 * k), "Largest US grid · last 3 days + the live forecast", font=font("sans", 15 * k), fill=MUTED)
     s = _series()
     n = len(s["t"])
+    has_live = s["live"] < n            # no pending forecast (e.g. a missed day): no live band, like the site
+    sub = "Largest US grid · last 3 days + the live forecast" if has_live else "Largest US grid · last 3 days"
+    d.text((x0 + 26 * k, y0 + 56 * k), sub, font=font("sans", 15 * k), fill=MUTED)
     vals = [v for key in ("actual", "official", "p10", "p90") for v in s[key] if v is not None]
     lo, hi = min(vals), max(vals)
     pad = (hi - lo) * 0.08
@@ -88,8 +90,9 @@ def _chart(d: ImageDraw.ImageDraw, box, k: float) -> None:
     px0, px1, py0, py1 = x0 + 26 * k, x1 - 26 * k, y0 + 112 * k, y1 - 46 * k
     X = lambda i: px0 + (px1 - px0) * i / (n - 1)  # noqa: E731
     Y = lambda v: py1 - (py1 - py0) * (v - lo) / (hi - lo)  # noqa: E731
-    d.rectangle([X(s["live"]), py0, px1, py1], fill=LIVE)
-    d.text((px1, py0 - 8 * k), "live forecast", font=font("serif-italic", 17 * k), fill=INK, anchor="rb")
+    if has_live:
+        d.rectangle([X(s["live"]), py0, px1, py1], fill=LIVE)
+        d.text((px1, py0 - 8 * k), "live forecast", font=font("serif-italic", 17 * k), fill=INK, anchor="rb")
     for g in range(0, 5):
         y = py0 + (py1 - py0) * g / 4
         d.line([(px0, y), (px1, y)], fill=RULE if g < 4 else GRID, width=max(1, round(k)))
