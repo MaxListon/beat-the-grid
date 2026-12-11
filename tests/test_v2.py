@@ -128,3 +128,19 @@ def test_issue_closes_matches_issues_own_too_late_rule(isolated):  # noqa: F811
     with pytest.raises(RuntimeError, match="Too late"):
         live.issue(target, eia, wx, now=closes)
     assert len(live.issue(target, eia, wx, now=closes - pd.Timedelta(minutes=1))) == 24
+
+
+def test_missed_forecasts_raise_an_alert_until_explained(tmp_path, monkeypatch):
+    v1, v11 = tmp_path, tmp_path / "v1.1"
+    v11.mkdir()
+    monkeypatch.setattr(live, "FORECASTS", v1)
+    monkeypatch.setattr(live, "V11", v11)
+    for d in ("2026-12-09", "2026-12-11"):
+        (v1 / f"{d}.csv").write_text("x")
+    (v11 / "2026-12-09.csv").write_text("x")
+    now = pd.Timestamp("2026-12-11 03:00", tz="UTC")      # v1.1 can still catch up on Dec 11 until 05:00
+    assert live.unexplained_misses(now) == [("v1", "2026-12-10"), ("v1.1", "2026-12-10")]
+    (v1 / "missed.json").write_text('{"2026-12-10": {"reason": "scheduler ran late"}}')
+    assert live.unexplained_misses(now) == [("v1.1", "2026-12-10")]
+    later = pd.Timestamp("2026-12-11 05:00", tz="UTC")     # deadline passed: Dec 11 counts as missed for v1.1
+    assert live.unexplained_misses(later) == [("v1.1", "2026-12-10"), ("v1.1", "2026-12-11")]

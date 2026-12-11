@@ -1,0 +1,14 @@
+{
+ "2026-12-08": {
+  "reason": "GitHub started the scheduled runs 11 to 14 hours late, after the issue window had closed, so neither v1 nor v1.1 published a forecast for this day."
+ },
+ "2026-12-09": {
+  "reason": "v1 was published, but v1.1's weather download ran out of its 15-minute limit: it made 78 separate requests to a slow weather server. It now asks for all 78 locations in 4 requests (under a minute) and keeps partial downloads between runs."
+ },
+ "2026-12-10": {
+  "reason": "GitHub started the scheduled runs 11 to 14 hours late, after the issue window had closed, so neither v1 nor v1.1 published a forecast for this day."
+ },
+ "2026-12-11": {
+  "reason": "The only run inside the window started at 23:14 UTC, and its weather download ran out of time. Since then v1.1 asks for all 78 locations in 4 requests (under a minute) and may catch up after midnight UTC until the day's deadline."
+ }
+}

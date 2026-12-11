@@ -237,6 +237,10 @@ def build_live(eia: pd.DataFrame, scores: pd.DataFrame, scores11: pd.DataFrame |
     if v11:
         live.setdefault("v11", {"start_date": None, "days": 0, "by_day": []})
         live["v11"].update({"first_issued": v11[0].stem, "latest_issued": v11[-1].stem, "forecasts_issued": len(v11)})
+        from .live import v11_closed  # v1.1 may catch up until its deadline on the day itself
+        live["v11"]["missed"] = [{"date": k, **v} for k, v in missed(
+            FORECASTS / "v1.1", today=v11_closed(now),
+            reason="No v1.1 forecast was published before this day's deadline.").items()]
     audit = SITE_DATA / "audit.json"
     if audit.exists():
         live["audit"] = json.loads(audit.read_text())

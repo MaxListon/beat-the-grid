@@ -69,6 +69,20 @@ jobs:
           msg="v1.1 update"; git diff --cached --name-only | grep -qE "^forecasts/v1\.1/20..-..-..\.csv$" && msg="v1.1 forecast issued"
           git commit -m "$msg $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q && git push
+      # A run can succeed and still leave a day with no forecast (the scheduler started too late, or the
+      # weather server was too slow). Each such day gets one issue, until a note in missed.json explains it.
+      - name: Open an issue for each missed forecast
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          titles=$(gh issue list --state all --search "Missed forecast in:title" --limit 500 --json title --jq '.[].title')
+          python -m grid.live misses | while read -r model day; do
+            title="Missed forecast: $model for $day"
+            grep -Fxq "$title" <<< "$titles" && continue          # one issue per missed day, ever
+            gh issue create --title "$title" --body "The issue window for $day closed without a $model forecast, although the runs may all have succeeded. Find the cause in the Actions logs, then add a note for $day to forecasts/$([ "$model" = v1 ] || echo v1.1/)missed.json so the site explains the gap."
+          done
       - name: Open an issue if the run failed
         if: failure()
         env:

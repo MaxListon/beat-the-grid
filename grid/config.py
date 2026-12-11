@@ -43,10 +43,11 @@ def voided(folder: Path | None = None) -> dict:
     return json.loads(f.read_text()) if f.exists() else {}
 
 
-def missed(folder: Path | None = None, today=None) -> dict:
+def missed(folder: Path | None = None, today=None, reason: str | None = None) -> dict:
     """Live days with no forecast file: the daily job didn't run inside that day's issue window
     (12:00 to 24:00 UTC the day before). Listed on the site so a gap is never silent; a note in
-    forecasts/missed.json gives the specific cause, otherwise a general reason is shown."""
+    forecasts/missed.json gives the specific cause, otherwise `reason` (or a general one) is shown.
+    `today`: the last day whose window has closed (default: today, UTC, which fits v1)."""
     import datetime as dt
     import json
     folder = folder or FORECASTS
@@ -60,7 +61,7 @@ def missed(folder: Path | None = None, today=None) -> dict:
     while d <= today:
         k = d.isoformat()
         if k not in have:
-            out[k] = notes.get(k, {"reason": "The daily job didn't run inside this day's issue window "
+            out[k] = notes.get(k, {"reason": reason or "The daily job didn't run inside this day's issue window "
                                              "(12:00 to 24:00 UTC the day before), so no forecast was published."})
         d += dt.timedelta(days=1)
     return out

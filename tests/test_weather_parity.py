@@ -21,7 +21,8 @@ TODAY = dt.date(2026, 12, 9)
 
 
 def fake_get(url, params, tries=6, deadline=None):
-    """Hourly values from the timestamp alone; the 'latest' forecast runs 2 units off the day-2 one."""
+    """Hourly values from the time and latitude; the 'latest' forecast runs 2 units off the day-2 one.
+    Several comma-separated locations get a list back, one entry per location, like the real API."""
     if "start_date" in params:
         start, end = dt.date.fromisoformat(params["start_date"]), dt.date.fromisoformat(params["end_date"])
     else:
@@ -29,10 +30,13 @@ def fake_get(url, params, tries=6, deadline=None):
         end = TODAY + dt.timedelta(days=params["forecast_days"] - 1)
     t = pd.date_range(f"{start} 00:00", f"{end} 23:00", freq="h")
     base = (t.day_of_year * 24 + t.hour).to_numpy(dtype=float) % 37
-    hourly = {"time": [x.strftime("%Y-%m-%dT%H:%M") for x in t]}
-    for name in params["hourly"].split(","):
-        hourly[name] = (base + (0.0 if name.endswith(WEATHER_LEAD) else 2.0)).tolist()
-    return {"hourly": hourly}
+    out = []
+    for lat in str(params["latitude"]).split(","):
+        hourly = {"time": [x.strftime("%Y-%m-%dT%H:%M") for x in t]}
+        for name in params["hourly"].split(","):
+            hourly[name] = (base + float(lat) + (0.0 if name.endswith(WEATHER_LEAD) else 2.0)).tolist()
+        out.append({"hourly": hourly})
+    return out if len(out) > 1 else out[0]
 
 
 @pytest.fixture
@@ -88,12 +92,22 @@ def test_issue_refuses_weather_the_model_was_not_trained_on(isolated):  # noqa: 
     assert len(live.issue(target, eia, wx, now=now, weather_lead=WEATHER_LEAD)) == 24
 
 
+def test_one_request_for_many_points_matches_one_request_each(offline):
+    pts = dict(list(weather.unique_points().items())[:5])
+    together = weather.recent_day2_points(pts, today=TODAY)
+    for (n, (la, lo)), got in zip(pts.items(), together, strict=True):
+        alone = weather.recent_day2_point(n, la, lo, today=TODAY)
+        pd.testing.assert_frame_equal(got, alone)        # same values, and each frame on the right point
+        assert got["point"].iloc[0] == n
+
+
 def test_day2_weather_resumes_after_a_timeout(tmp_path, monkeypatch):
     target = TODAY + dt.timedelta(days=1)
     names = dict(list(weather.unique_points().items())[:3])
     calls, stall = [], [True]
 
-    def fetch(name, lat, lon, deadline=None):
+    def fetch(points, deadline=None):                  # one point per request here (DAY2_BATCH = 1)
+        (name,) = points
         calls.append(name)
         if len(calls) == 2 and stall:                  # the second download of the first run stalls, once
             stall.pop()
@@ -101,11 +115,13 @@ def test_day2_weather_resumes_after_a_timeout(tmp_path, monkeypatch):
         ts = pd.date_range(f"{TODAY - dt.timedelta(days=10)} 01:00", f"{TODAY + dt.timedelta(days=3)} 00:00",
                            freq="h", tz="UTC")
         df = pd.DataFrame({"ts": ts, **{c: np.float32(1.0) for c in weather.VARS.values()}})
-        return df.assign(point=name, lead=WEATHER_LEAD)
+        return [df.assign(point=name, lead=WEATHER_LEAD)]
 
     monkeypatch.setattr(live, "DAY2_CACHE", tmp_path)
+    monkeypatch.setattr(live, "DAY2_BATCH", 1)
+    monkeypatch.setattr(weather, "PAUSE_S", 0)
     monkeypatch.setattr(live, "unique_points", lambda: names)
-    monkeypatch.setattr(weather, "recent_day2_point", fetch)
+    monkeypatch.setattr(weather, "recent_day2_points", fetch)
     with pytest.raises(TimeoutError):
         live.day2_weather(target)                      # first run: one point saved, then the server stalls
     assert len(list(tmp_path.glob("*.parquet"))) == 1

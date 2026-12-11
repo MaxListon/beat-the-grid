@@ -18,7 +18,7 @@ import pandas as pd
 
 from . import eia as eia_mod
 from . import model, weather
-from .config import FORECASTS, ISSUE_HOUR_UTC, MODELS, WEATHER_LEAD, live_files
+from .config import FORECASTS, ISSUE_HOUR_UTC, MODELS, WEATHER_LEAD, live_files, missed
 from .features import WEATHER, build_region
 from .regions import REGIONS, unique_points
 
@@ -32,6 +32,7 @@ EIA_SNAPSHOT = eia_mod.CACHE / "live_eia.parquet"    # v1's demand inputs, reuse
 # v1.1's day-2 weather, one file per point and target day. The workflow keeps this folder between runs
 # (actions/cache), so a run that times out part-way keeps what it fetched and the next run finishes it.
 DAY2_CACHE = weather.CACHE / "day2"
+DAY2_BATCH = 20    # points per request: 78 points -> 4 requests instead of 78
 
 
 def issue_opens(target: dt.date) -> pd.Timestamp:
@@ -58,6 +59,26 @@ def v11_target(now: pd.Timestamp, folder=None) -> dt.date:
     if not (folder / f"{today.isoformat()}.csv").exists() and now < issue_closes(today):
         return today
     return (now + pd.Timedelta(days=1)).date()
+
+
+def v11_closed(now: pd.Timestamp) -> dt.date:
+    """The last day whose v1.1 deadline has passed (v1.1 may catch up until issue_closes on the day)."""
+    return now.date() if now >= issue_closes(now.date()) else now.date() - dt.timedelta(days=1)
+
+
+def unexplained_misses(now: pd.Timestamp | None = None) -> list:
+    """(model, day) for every day whose window has closed with no forecast and no note in that model's
+    missed.json. The workflow opens one GitHub issue per entry, so a missed day is never silent;
+    adding a note to missed.json (shown on the site) is how a miss is acknowledged."""
+    now = now or pd.Timestamp.now(tz="UTC")
+    out = []
+    for name, folder, closed in (("v1", FORECASTS, now.date()), ("v1.1", V11, v11_closed(now))):
+        if not folder.exists():
+            continue
+        f = folder / "missed.json"
+        notes = json.loads(f.read_text()) if f.exists() else {}
+        out += [(name, d) for d in missed(folder, today=closed) if d not in notes]
+    return out
 
 
 def due(target: dt.date, folder=None, now: pd.Timestamp | None = None) -> bool:
@@ -109,27 +130,32 @@ def day2_weather(target: dt.date, budget_s: float = V11_WEATHER_BUDGET_S) -> pd.
 
     Hard time budget, including retries inside each request, so v1.1 can never push the job past its
     timeout and cost v1 its commit. Out of time -> TimeoutError -> v1.1 skips this run. Each point is
-    saved as soon as it arrives, so the next run (every 3 hours) resumes instead of starting over."""
+    saved as soon as its request returns, so the next run (every 3 hours) resumes instead of starting over."""
     t0 = time.monotonic()
     DAY2_CACHE.mkdir(parents=True, exist_ok=True)
     for old in DAY2_CACHE.glob("*.parquet"):          # keep only recent target days
         if old.name[:10] < (target - dt.timedelta(days=3)).isoformat():
             old.unlink()
-    pts, fetched = [], 0
-    for n, (la, lo) in unique_points().items():
-        path = DAY2_CACHE / f"{target.isoformat()}__{n.replace(' ', '_')}.parquet"
-        if path.exists():
-            p = pd.read_parquet(path)
+    every = unique_points()
+    path = {n: DAY2_CACHE / f"{target.isoformat()}__{n.replace(' ', '_')}.parquet" for n in every}
+    pts, todo = {}, []
+    for n in every:
+        if path[n].exists():
+            p = pd.read_parquet(path[n])
             if _covers(p, target):
-                pts.append(p)
+                pts[n] = p
                 continue
-        p = weather.recent_day2_point(n, la, lo, deadline=t0 + budget_s)
-        p.to_parquet(path, index=False)
-        fetched += 1
-        pts.append(p)
-    print(f"v1.1 day-2 weather: {len(pts)} points ({fetched} downloaded, {len(pts) - fetched} kept from "
-          f"earlier runs) in {time.monotonic() - t0:.0f}s")
-    return weather.weight_regions(pd.concat(pts, ignore_index=True))
+        todo.append(n)
+    for i in range(0, len(todo), DAY2_BATCH):
+        if i:
+            time.sleep(weather.PAUSE_S)
+        batch = todo[i:i + DAY2_BATCH]
+        for n, p in zip(batch, weather.recent_day2_points({n: every[n] for n in batch}, deadline=t0 + budget_s), strict=True):
+            p.to_parquet(path[n], index=False)
+            pts[n] = p
+    print(f"v1.1 day-2 weather: {len(pts)} points ({len(todo)} downloaded in {-(-len(todo) // DAY2_BATCH)} "
+          f"requests, {len(pts) - len(todo)} kept from earlier runs) in {time.monotonic() - t0:.0f}s")
+    return weather.weight_regions(pd.concat([pts[n] for n in every], ignore_index=True))
 
 
 def issue(target: dt.date, eia: pd.DataFrame, wx: pd.DataFrame, now: pd.Timestamp | None = None,
@@ -306,4 +332,10 @@ def main_v11() -> None:
 
 if __name__ == "__main__":
     import sys
-    main_v11() if sys.argv[1:] == ["v11"] else main()
+    if sys.argv[1:] == ["v11"]:
+        main_v11()
+    elif sys.argv[1:] == ["misses"]:            # one "model day" line per unexplained missed forecast
+        for m, d in unexplained_misses():
+            print(m, d)
+    else:
+        main()

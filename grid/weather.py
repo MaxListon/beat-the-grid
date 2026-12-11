@@ -125,24 +125,41 @@ def live_point(name: str, lat: float, lon: float) -> pd.DataFrame:
     return df
 
 
-def recent_day2_point(name: str, lat: float, lon: float, today: dt.date | None = None,
-                      deadline: float | None = None) -> pd.DataFrame:
-    """Live inputs for v1.1: the same day-2 forecasts the backtest trained on, for the last
-    LIVE_PAST_DAYS days through the day after tomorrow. Every value was published before the
-    12:00 UTC issue time (checked 2026-12-03: at 11:05 UTC the day-2 values already reach two days out).
+def recent_day2_points(points: dict, today: dt.date | None = None, deadline: float | None = None) -> list:
+    """Live inputs for v1.1, several points in one request: the same day-2 forecasts the backtest
+    trained on, for the last LIVE_PAST_DAYS days through the day after tomorrow. Every value was
+    published before the 12:00 UTC issue time (checked 2026-12-03: at 11:05 UTC the day-2 values
+    already reach two days out). `points` maps name -> (lat, lon); returns one frame per point, in order.
+
+    One request per point (78 in all) regularly ran out of time on the slow previous-runs server;
+    a few multi-point requests return the same values in seconds.
 
     v1 reads Open-Meteo's latest forecast instead, which the model never saw in training; the live
     audit (grid/audit.py) shows that mismatch caused most of v1's live over-forecast.
     """
     today = today or dt.date.today()
-    js = _get(ARCHIVE_URL, {"latitude": lat, "longitude": lon, "timezone": "UTC",
+    names = list(points)
+    js = _get(ARCHIVE_URL, {"latitude": ",".join(str(points[n][0]) for n in names),
+                            "longitude": ",".join(str(points[n][1]) for n in names), "timezone": "UTC",
                             "start_date": (today - dt.timedelta(days=LIVE_PAST_DAYS)).isoformat(),
                             "end_date": (today + dt.timedelta(days=2)).isoformat(),
                             "hourly": ",".join(f"{v}_{WEATHER_LEAD}" for v in VARS)}, deadline=deadline)
-    df = _frame(js, suffix=f"_{WEATHER_LEAD}")
-    df["point"] = name
-    df["lead"] = WEATHER_LEAD
-    return df
+    js = js if isinstance(js, list) else [js]       # the API answers one point with an object, several with a list
+    if len(js) != len(names):
+        raise ValueError(f"Open-Meteo returned {len(js)} locations for {len(names)} requested")
+    out = []
+    for n, j in zip(names, js, strict=True):
+        df = _frame(j, suffix=f"_{WEATHER_LEAD}")
+        df["point"] = n
+        df["lead"] = WEATHER_LEAD
+        out.append(df)
+    return out
+
+
+def recent_day2_point(name: str, lat: float, lon: float, today: dt.date | None = None,
+                      deadline: float | None = None) -> pd.DataFrame:
+    """One point of recent_day2_points (same request, same values)."""
+    return recent_day2_points({name: (lat, lon)}, today=today, deadline=deadline)[0]
 
 
 def weight_regions(points: pd.DataFrame) -> pd.DataFrame:

@@ -1,7 +1,7 @@
 /* The live record: track-record calendar, live versus backtest, weekly summary, region table, voided and missed forecasts. */
-import { st } from "./state.js?v=ed32b9b7fe";
-import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=ed32b9b7fe";
-import { goExplore } from "./regions.js?v=ed32b9b7fe";
+import { st } from "./state.js?v=99ba8dda24";
+import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=99ba8dda24";
+import { goExplore } from "./regions.js?v=99ba8dda24";
 
 /* ---------- live ---------- */
 export function voidNote(L) {
@@ -9,9 +9,9 @@ export function voidNote(L) {
   return v.length ? `<details class="more"><summary>${v.length} voided forecast${v.length > 1 ? "s" : ""}</summary>` +
     v.map((d) => `<p><b>${fd(d.date)}</b>, voided ${fd(d.voided_at_utc, false)} at ${d.voided_at_utc.slice(11, 16)} UTC, before the day began: ${d.reason}</p>`).join("") + `</details>` : "";
 }
-export function missedNote(L) {
+export function missedNote(L, what = "forecast") {
   const m = (L && L.missed) || [];
-  return m.length ? `<details class="more"><summary>${m.length} day${m.length > 1 ? "s" : ""} with no forecast</summary>` +
+  return m.length ? `<details class="more"><summary>${m.length} day${m.length > 1 ? "s" : ""} with no ${what}</summary>` +
     m.map((d) => `<p><b>${fd(d.date)}</b>: ${d.reason}</p>`).join("") + `</details>` : "";
 }
 export function renderLive() {
@@ -149,6 +149,9 @@ export function auditHTML(L) {
   const status = !v || !v.forecasts_issued ? "<p><b>v1.1 is switched on</b> and publishes its first forecast in the next daily run (12:00 UTC).</p>"
     : v11days.length ? `<p><b>v1.1 live so far</b> (${v11days.length} day${v11days.length > 1 ? "s" : ""} since ${day(v11days[0].date)}): <b>${pct(mean("mape_ours"), 2)}</b> vs official <b>${pct(mean("mape_official"), 2)}</b>, closer on ${won} of ${v11days.length}.</p>`
     : `<p><b>v1.1 has published ${v.forecasts_issued} forecast${v.forecasts_issued > 1 ? "s" : ""}</b>, starting with ${day(v.first_issued)}; its first scores arrive about two days after each day ends.</p>`;
+  const gaps = v && v.missed && v.missed.length
+    ? `<p class="cap">v1.1 has published ${v.forecasts_issued} forecast${v.forecasts_issued > 1 ? "s" : ""} since ${day(v.first_issued)}; ${v.missed.length} day${v.missed.length > 1 ? "s have" : " has"} no v1.1 forecast and ${v.missed.length > 1 ? "are" : "is"} not scored.</p>` + missedNote(v, "v1.1 forecast")
+    : "";
   return `<details class="more audit" open><summary>Live audit: why there's a v1.1</summary>` +
     `<p>Over v1's first ${s.days} live days (${day(s.first)} to ${day(s.last)}) its error ran above the backtest, and it forecast too high on most days. ` +
     `To find out why, I replayed the same frozen model on those days with the inputs it was trained on. The model wasn't the problem: the live job fed it the newest weather forecast, while it learned from weather forecasts made two days ahead (the ones the backtest used). ` +
@@ -158,6 +161,6 @@ export function auditHTML(L) {
     `<tr><td>Same model, replayed with two-day-ahead weather</td><td class="num">${pct(s.mape_replay, 2)}</td><td class="num">${s.bias_replay >= 0 ? "+" : MINUS}${pct(Math.abs(s.bias_replay), 2)}</td></tr>` +
     `<tr><td>Grid operators' official forecasts</td><td class="num">${pct(s.mape_official, 2)}</td><td class="num">${s.bias_official >= 0 ? "+" : MINUS}${pct(Math.abs(s.bias_official), 2)}</td></tr></tbody></table></div>` +
     `<p class="cap">Bias: average signed error (+ means too high). The replay is a diagnosis, not a live result, and isn't counted in the record. ` +
-    `<b>v1.1</b> is the fix: the same frozen model, fed the weather it was trained on, published beside v1 every day. v1 keeps running unchanged, so the difference between them is the fix, measured live. ` +
-    `A second idea, holiday features, didn't pass its pre-set test and wasn't launched (<a href="changelog.html">changelog</a>).</p>` + status + `</details>`;
+    `<b>v1.1</b> is the fix: the same frozen model, fed the weather it was trained on, published beside v1. v1 keeps running unchanged, so the difference between them is the fix, measured live. ` +
+    `A second idea, holiday features, didn't pass its pre-set test and wasn't launched (<a href="changelog.html">changelog</a>).</p>` + status + gaps + `</details>`;
 }
