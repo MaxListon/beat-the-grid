@@ -39,6 +39,27 @@ def issue_opens(target: dt.date) -> pd.Timestamp:
     return pd.Timestamp(target, tz="UTC") - pd.Timedelta(days=1) + pd.Timedelta(hours=ISSUE_HOUR_UTC)
 
 
+def issue_closes(target: dt.date) -> pd.Timestamp:
+    """Last moment `target` may be issued: 1 hour before its first forecast hour ends, i.e. local midnight
+    in the earliest US time zone (05:00 UTC in winter, 04:00 in summer). issue() enforces the same rule."""
+    return min(pd.Timestamp(target).tz_localize(r["tz"]).tz_convert("UTC") for r in REGIONS.values())
+
+
+def v11_target(now: pd.Timestamp, folder=None) -> dt.date:
+    """Which day v1.1 should issue for. Normally tomorrow (UTC). Between 00:00 UTC and today's deadline,
+    if today's v1.1 forecast is still missing (late scheduler, slow weather server), today instead.
+
+    This catch-up is fair for v1.1 only: its weather is the two-day-ahead forecast, whose values for
+    `today` were all published by 12:00 UTC yesterday, and its demand stops at 06:00 UTC yesterday, so
+    issuing later gives it no newer information. v1 reads the latest weather forecast, which keeps
+    improving, so v1 keeps the strict window (12:00 to 24:00 UTC the day before)."""
+    folder = folder or V11
+    today = now.date()
+    if not (folder / f"{today.isoformat()}.csv").exists() and now < issue_closes(today):
+        return today
+    return (now + pd.Timedelta(days=1)).date()
+
+
 def due(target: dt.date, folder=None, now: pd.Timestamp | None = None) -> bool:
     """True when `target` still needs a forecast and its window is open, so a run only downloads
     weather when it can use it (runs every 3 hours would otherwise hammer the weather servers)."""
@@ -255,27 +276,29 @@ def main() -> None:
 
 
 def main_v11() -> None:
-    """v1.1: issue tomorrow with day-2 weather, then refresh the site. Run after v1 is committed.
+    """v1.1: issue tomorrow (or catch up on today, see v11_target) with day-2 weather, then refresh the
+    site. Run after v1 is committed.
 
     Skips without downloading anything when v1.1 is off, tomorrow's v1.1 forecast already exists, or its
     issue window hasn't opened. Any failure is printed, never raised: v1.1 must not fail the daily job.
     """
     from . import site_data
-    target = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=1)).date()
+    now = pd.Timestamp.now(tz="UTC")
+    target = v11_target(now)
     if not V11.exists():
         print("v1.1 is off")
         return
     if (V11 / f"{target.isoformat()}.csv").exists():
         print(f"v1.1 {target}.csv already issued")
         return
-    if not due(target, V11):
+    if not due(target, V11, now=now):
         print(f"v1.1: not issuing {target}.csv yet: the window opens {issue_opens(target):%Y-%m-%d %H:%M} UTC")
         return
     try:
         fresh = EIA_SNAPSHOT.exists() and dt.date.fromtimestamp(EIA_SNAPSHOT.stat().st_mtime) == dt.date.today()
         eia = pd.read_parquet(EIA_SNAPSHOT) if fresh else recent_eia()
         issue(target, eia, day2_weather(target), folder=V11, explain_why=False, require_weather=True,
-              weather_lead=WEATHER_LEAD)
+              weather_lead=WEATHER_LEAD)     # still refuses if the weather download ran past the deadline
         site_data.build_live(eia, pd.read_csv(FORECASTS / "live_scores.csv"), score(eia, V11))
     except Exception as e:  # noqa: BLE001
         print(f"v1.1 forecast not issued: {e}")

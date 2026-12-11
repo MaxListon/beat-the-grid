@@ -1,11 +1,12 @@
 """v1.1 runs beside v1 and can never touch v1's log; the v2 calendar inputs (not launched) stay correct."""
 import pandas as pd
+import pytest
 
 from grid import live, model
 from grid.features import FEATURES, FEATURES_V2, HOLIDAY_V2, _holiday_context, _holiday_dates, build_region
 
 from .test_fairness import synthetic
-from .test_live import FakeBooster
+from .test_live import FakeBooster, isolated  # noqa: F401  (fixture)
 
 
 def _days(start, end):
@@ -102,3 +103,28 @@ def test_v11_step_skips_without_downloading_and_never_raises(tmp_path, monkeypat
     monkeypatch.setattr(live, "EIA_SNAPSHOT", tmp_path / "missing.parquet")
     live.main_v11()                                                       # a failure is reported, not raised
     assert "v1.1 forecast not issued" in capsys.readouterr().out
+
+
+def test_v11_catches_up_after_midnight_until_the_deadline(tmp_path):
+    t = lambda s: pd.Timestamp(s, tz="UTC")                                          # noqa: E731
+    d10, d11, d12 = (pd.Timestamp(x).date() for x in ("2026-12-10", "2026-12-11", "2026-12-12"))
+    assert live.issue_closes(d11) == t("2026-12-11 05:00")                             # Eastern midnight, winter
+    assert live.issue_closes(pd.Timestamp("2026-07-11").date()) == t("2026-07-11 04:00")  # summer time
+    assert live.v11_target(t("2026-12-10 23:14"), tmp_path) == d11                     # normal: tomorrow
+    assert live.v11_target(t("2026-12-11 00:38"), tmp_path) == d11                     # missed by midnight: catch up
+    assert live.v11_target(t("2026-12-11 04:59"), tmp_path) == d11
+    assert live.v11_target(t("2026-12-11 05:00"), tmp_path) == d12                     # deadline passed: move on
+    (tmp_path / f"{d11}.csv").write_text("issued")
+    assert live.v11_target(t("2026-12-11 00:38"), tmp_path) == d12                     # already issued: move on
+    assert live.due(d11, tmp_path, now=t("2026-12-11 00:38")) is False
+    assert live.due(d10, tmp_path, now=t("2026-12-11 00:38")) is True                  # window is open; issue() still
+    # applies the "too late" rule using the forecast's own first hour, which matches issue_closes
+
+
+def test_issue_closes_matches_issues_own_too_late_rule(isolated):  # noqa: F811
+    eia, wx = synthetic("CISO", days=60)                          # the fixture's one region (Pacific: 08:00 UTC)
+    target = pd.Timestamp("2025-02-20").date()
+    closes = live.issue_closes(target)
+    with pytest.raises(RuntimeError, match="Too late"):
+        live.issue(target, eia, wx, now=closes)
+    assert len(live.issue(target, eia, wx, now=closes - pd.Timedelta(minutes=1))) == 24
