@@ -124,3 +124,20 @@ def test_missed_days_are_listed_with_a_reason(tmp_path):
     assert m["2026-12-03"]["reason"] == "late run"
     assert "issue window" in m["2026-12-05"]["reason"]
     assert missed(tmp_path, today=dt.date(2026, 12, 4)) == {"2026-12-03": {"reason": "late run"}}
+
+
+def test_every_save_step_includes_every_file_the_site_rebuild_writes():
+    """A file the rebuild changes but a save step leaves out blocks that step's push (it cost v1.1 Dec 12)."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    written = set(re.findall(r'SITE_DATA\.parent / "([\w.]+)"', (root / "grid/site_data.py").read_text()))
+    assert {"feed.xml", "sitemap.xml"} <= written
+    workflow = (root / ".github/workflows/daily.yml").read_text()
+    adds = re.findall(r"^\s*git add (.+)$", workflow, re.M)
+    assert len(adds) == 2
+    for line in adds:
+        paths = line.split()
+        assert "docs/data" in paths
+        assert all(f"docs/{name}" in paths for name in written), line
+    assert all("--autostash" in pull for pull in re.findall(r"git pull[^\n&]*", workflow))

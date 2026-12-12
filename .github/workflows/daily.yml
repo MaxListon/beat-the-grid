@@ -48,7 +48,7 @@ jobs:
         run: |
           git config user.name "beat-the-grid-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add forecasts docs/data docs/og.png docs/feed.xml
+          git add forecasts docs/data docs/og.png docs/feed.xml docs/sitemap.xml
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           msg="Daily update"; git diff --cached --name-only | grep -qE "^forecasts/20..-..-..\.csv$" && msg="Forecast issued"
           git commit -m "$msg $(date -u +%Y-%m-%dT%H:%MZ)"
@@ -64,11 +64,11 @@ jobs:
       - name: Commit v1.1 forecast
         continue-on-error: true
         run: |
-          git add forecasts/v1.1 docs/data
+          git add forecasts/v1.1 docs/data docs/feed.xml docs/sitemap.xml
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           msg="v1.1 update"; git diff --cached --name-only | grep -qE "^forecasts/v1\.1/20..-..-..\.csv$" && msg="v1.1 forecast issued"
           git commit -m "$msg $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase -q && git push
+          git pull --rebase --autostash -q && git push
       # A run can succeed and still leave a day with no forecast (the scheduler started too late, or the
       # weather server was too slow). Each such day gets one issue, until a note in missed.json explains it.
       - name: Open an issue for each missed forecast

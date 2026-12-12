@@ -10,5 +10,8 @@
  },
  "2026-12-11": {
   "reason": "The only run inside the window started at 23:14 UTC, and its weather download ran out of time. Since then v1.1 asks for all 78 locations in 4 requests (under a minute) and may catch up after midnight UTC until the day's deadline."
+ },
+ "2026-12-12": {
+  "reason": "The forecast was made on time, but the step that saves it stopped because the site rebuild had also changed the feed and sitemap files, which that step did not include. It now saves those files too, and a leftover change can no longer block the upload."
  }
 }
