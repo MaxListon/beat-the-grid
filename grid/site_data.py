@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import blend, misses, peaks, sql_data, value
-from .config import BACKTEST_START, FORECASTS, PROCESSED, SITE_DATA, live_files, missed, voided
+from .config import BACKTEST_START, FORECASTS, PROCESSED, SITE_DATA, live_excluded, live_files, missed, voided
 from .evaluate import breakdowns, headline, leaderboard, scoreable
 from .regions import REGIONS, region_points
 from .stats import diebold_mariano
@@ -218,6 +218,7 @@ def build_live(eia: pd.DataFrame, scores: pd.DataFrame, scores11: pd.DataFrame |
                                     "coverage_80": g.in_80.mean(), "p_value": p})
         live["by_day"] = daily_record(scores)
         live["week"] = weekly_summary(scores)
+    live["excluded"] = [{"ba": ba, **v} for ba, v in live_excluded(FORECASTS).items()]
     if (SITE_DATA / "expect.json").exists():
         live["expect"] = json.loads((SITE_DATA / "expect.json").read_text())
     issued = live_files(FORECASTS)
@@ -252,8 +253,7 @@ def build_live(eia: pd.DataFrame, scores: pd.DataFrame, scores11: pd.DataFrame |
 def daily_record(scores: pd.DataFrame) -> list[dict]:
     """One row per live day for the track-record calendar: demand-weighted error of both sides over the
     regions in the headline contest (same weights and exclusions as the backtest headline)."""
-    fair = _fair_weights()
-    s = scores[scores.ba.isin(fair.index)].assign(w=lambda x: x.ba.map(fair))
+    s = _counted(scores)
     out = []
     for date, g in s.groupby("date"):
         w = g.w / g.w.sum()
@@ -267,11 +267,22 @@ def _fair_weights() -> pd.Series:
     return lb[~lb.suspect_official].set_index("ba").mean_mw
 
 
+def _counted(scores: pd.DataFrame) -> pd.DataFrame:
+    """The live scores that count toward the summary, with each region's demand weight: regions in the
+    headline contest, minus region-days on or after a region's exclusion date (forecasts/excluded.json)."""
+    fair = _fair_weights()
+    s = scores[scores.ba.isin(fair.index)]
+    for ba, v in live_excluded(FORECASTS).items():
+        s = s[~((s.ba == ba) & (s.date >= v["from"]))]
+    return s.assign(w=lambda x: x.ba.map(fair)).reset_index(drop=True)
+
+
 def backtest_daily_range() -> dict:
     """What a normal day looked like in the backtest, measured exactly like a live day: the
     demand-weighted mean of each headline region's daily error. The live chart draws live days
-    against this range, so a reader can see whether the live record matches what the backtest promised."""
-    fair = _fair_weights()
+    against this range, so a reader can see whether the live record matches what the backtest promised.
+    Regions left out of the live summary are left out here too, so both sides cover the same regions."""
+    fair = _fair_weights().drop(list(live_excluded(FORECASTS)), errors="ignore")
     h = pd.read_parquet(SITE_DATA / "sql" / "hourly.parquet", columns=["region", "local_date", "actual_mw", "official_mw", "ours_mw"])
     h = h[h.region.isin(fair.index) & (h.actual_mw > 0)].dropna()
     h = h.assign(o=(h.ours_mw - h.actual_mw).abs() / h.actual_mw, f=(h.official_mw - h.actual_mw).abs() / h.actual_mw)
@@ -291,8 +302,7 @@ def weekly_summary(scores: pd.DataFrame, days: int = 7) -> dict | None:
     dates = sorted(scores.date.unique())[-days:]
     if len(dates) < 3:
         return None
-    fair = _fair_weights()
-    s = scores[scores.date.isin(dates) & scores.ba.isin(fair.index)].assign(w=lambda x: x.ba.map(fair))
+    s = _counted(scores[scores.date.isin(dates)])
     w = s.w / s.w.sum()
     per_day = pd.DataFrame(daily_record(s))
     reg = s.groupby("ba").agg(o=("mape_ours", "mean"), f=("mape_official", "mean"))

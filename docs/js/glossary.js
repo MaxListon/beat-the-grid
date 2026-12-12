@@ -1,5 +1,5 @@
 /* Plain-language definitions for the jargon, shown on hover, tap or keyboard focus (first use in each section). */
-import { hideTip, showTip } from "./util.js?v=99ba8dda24";
+import { hideTip, showTip } from "./util.js?v=517158049e";
 
 /* ---------- plain-language definitions for the jargon (first use in each section) ---------- */
 export const GLOSSARY = [

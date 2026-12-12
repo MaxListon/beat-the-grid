@@ -15,6 +15,15 @@ BASE = "/beat-the-grid/"
 SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
+    ("live", "2026-12-12", [
+        "Salt River Project (SRP) is left out of the live summary from the first scored day (2026-11-17). Since about March 2026, EIA's reported demand for SRP often falls to half its usual level or less while SRP's own forecast stays normal, so both forecasts score daily errors from 10% to over 100%, which can't show which one was closer. All 34 regions were checked the same way: from October to December 2026, SRP's official forecast error was 9 times its 2025 level, and no other scored region was above 2.2 times. The rule is about the data, not the result: SRP was counting as a win for my model.",
+        "Effect: SRP is under 1% of demand, but errors that large moved the live averages. Over the 22 scored days my model's average daily error goes from 3.81% to 3.52% and the official one from 4.21% to 3.83%; my model is still closer on 13 of 22 days, and now better in 10 of 30 regions instead of 11 of 31. SRP forecasts are still published and scored, its scores are listed under the live record, and the reason is in forecasts/excluded.json.",
+        "Unchanged: the backtest (SRP's data was sound for most of it, SRP was a tie, and leaving it out would move the headline error by about 0.03 points) and the live audit of 2026-12-03, which included SRP. Without SRP, v1's live error and the official error over the audit's days are both about 0.3 points lower; its finding, the weather-input mismatch, stands.",
+        "v1.1's forecast for 2026-12-12 was made on time but not saved. The site rebuild also changes the feed and sitemap files, which v1.1's save step didn't include, so the upload stopped. Both save steps now include every file the rebuild writes, a leftover change can no longer block an upload, and a test checks this.",
+    ]),
+    ("site", "2026-12-12", [
+        "The game now also offers scored live days. It had offered only backtest days, which end on 2026-11-14, and the site keeps the last 30 days of data, so by 2026-12-12 it had no day left to play. A day still waiting for its actual demand is never offered.",
+    ]),
     ("live", "2026-12-07", [
         "Two more backup runs a day (18:47 and 21:17 UTC, four in all). On 2026-12-06 GitHub started every scheduled run 7 to 10 hours late; the forecast still went out in time, but more chances make a missed day less likely. A forecast is still never issued before 12:00 UTC or after its day begins.",
         "v1.1 now runs as its own step, after v1's forecast is committed. On Dec 5-7 its weather download timed out in the first run each day and the forecast came from a backup run. With v1 already published, v1.1 can be given a longer time limit (15 minutes) without any risk to v1, and backup runs skip it without downloading anything when it is already issued.",

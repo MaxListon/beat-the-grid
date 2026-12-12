@@ -1,8 +1,8 @@
 /* 'Can you beat the model?': draw the next 24 hours of a real past day, then compare with my model and the operator. */
-import { st } from "./state.js?v=99ba8dda24";
-import { $, copyText, css, fail, gw, pct, reduceMotion } from "./util.js?v=99ba8dda24";
-import { expand, loadSeries } from "./charts.js?v=99ba8dda24";
-import { savedBA } from "./explorer.js?v=99ba8dda24";
+import { st } from "./state.js?v=517158049e";
+import { $, copyText, css, fail, gw, pct, reduceMotion } from "./util.js?v=517158049e";
+import { expand, loadSeries } from "./charts.js?v=517158049e";
+import { savedBA } from "./explorer.js?v=517158049e";
 
 /* ---------- "Can you beat the model?": draw the next 24 hours, then compare with my model and the operator ---------- */
 export const GAME_LIST = () => st.LB.filter((d) => !d.suspect_official).sort((a, b) => b.mean_mw - a.mean_mw).map((d) => d.ba);
@@ -15,13 +15,17 @@ export function showRecord() {
 }
 // Complete local days (midnight to midnight in the region's time zone) with actual, official and my forecast for all
 // 24 hours, three full days of history before them, and nothing from the live forecast.
+/* Playable days: local midnight to midnight with three days of actual demand before it, and the actual, official
+   and model forecast for every hour of the day. Scored live days count, like everywhere else on the site; the day
+   still waiting for its actual demand never does. (Backtest days alone would run out: they end on 2026-11-14 and
+   the region files hold only the last 30 days.) */
 export function gameDays(s, tz) {
   const hourOf = (t) => +new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date(+t - 36e5));
   const days = [];
   for (let i = 72; i + 24 <= s.t.length; i++) {
     if (hourOf(s.t[i]) !== 0) continue;
     let ok = true;
-    for (let j = i - 72; j < i + 24 && ok; j++) ok = s.actual[j] != null && !s.live[j] && (j < i || (s.official[j] != null && s.p50[j] != null));
+    for (let j = i - 72; j < i + 24 && ok; j++) ok = s.actual[j] != null && (j < i || (s.official[j] != null && s.p50[j] != null));
     if (ok) days.push(i);
   }
   return days;

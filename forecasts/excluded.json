@@ -1,0 +1,6 @@
+{
+ "SRP": {
+  "from": "2026-11-17",
+  "reason": "EIA's reported demand for Salt River Project has been unreliable since about March 2026. On many days it falls to half its usual level or less (a median of 1,626 MW on 2026-11-27, against 3,325 MW on the same day a year earlier), while the operator's own forecast stays near its usual level. Scored against these numbers, a lower error doesn't show which forecast was closer to real demand. SRP forecasts are still published and scored, and its scores stay listed; it can return to the summary once EIA's data is reliable again."
+ }
+}

@@ -67,6 +67,16 @@ def missed(folder: Path | None = None, today=None, reason: str | None = None) ->
     return out
 
 
+def live_excluded(folder: Path | None = None) -> dict:
+    """Regions left out of the live summary from a given day, because EIA's reported demand for them
+    is unreliable, so a score can't show which forecast was closer (forecasts/excluded.json, with the
+    reason). A data-quality rule like the backtest's: never based on which forecast was winning. Their
+    forecasts are still issued and scored, and their scores stay listed on the site."""
+    import json
+    f = (folder or FORECASTS) / "excluded.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
 def live_files(folder: Path | None = None, pattern: str = "20??-??-??.csv") -> list:
     """Forecast files in date order, excluding voided days."""
     folder = folder or FORECASTS

@@ -117,7 +117,7 @@ python3 -m venv ~/.venvs/beat-the-grid && source ~/.venvs/beat-the-grid/bin/acti
 pip install -r requirements.txt
 python -m grid.build      # download data, backtest, build site data, freeze the model (~3 h, mostly weather download)
 python -m grid.live       # what the daily job runs
-pytest                    # 45 tests: fairness, statistics, live-record rules
+pytest                    # 62 tests: fairness, statistics, live-record rules
 ruff check .              # Python lint
 npm ci && npm run lint && npm run test:browser   # the website: ESLint, then 14 browser tests in real Chrome
 ```
@@ -131,6 +131,7 @@ Full write-up, including what didn't work: [WRITEUP.md](WRITEUP.md).
 ## Limitations
 
 - Some operators may refresh their "day-ahead" forecast closer to real time. EIA doesn't publish when each forecast was made, and any later refresh would give them an edge here.
+- EIA's reported demand for Salt River Project (SRP) has been unreliable since about March 2026: on many days it falls to half its usual level or less. SRP is left out of the live summary from the first scored day (`forecasts/excluded.json`), though its forecasts are still published and scored. The backtest keeps it: its data was sound for most of the backtest, it was a tie there, and leaving it out would move the headline error by about 0.03 points.
 - Weather comes from up to three cities per region. Five per region was tested on the tuning window and didn't help (3.98% vs 4.00%).
 - Archived humidity, cloud, wind and sunlight forecasts only start in February 2024, so scoring starts July 2024 (2022–mid-2024 is training only).
 - v1's live forecasts read the latest weather forecast available at issue time, while the model learned on two-day-ahead forecasts. The live audit (`grid/audit.py`) replays the live days with the backtest's inputs and finds this mismatch caused most of v1's live over-forecast, so the live record runs worse than the backtest. v1.1 (same frozen model, two-day-ahead weather) removes the mismatch. Checked on real data, v1.1's weather matches the backtest's hour for hour, while v1's feed differed by about 1.9 °C in temperature and 19 points of cloud cover (one weather location, checked over a week in December 2026). Every weather table now records which kind of forecast it holds, and the live job refuses to issue v1.1 from any other kind (`tests/test_weather_parity.py`). If v1.1 misses its window, it may still issue until local midnight in the earliest US time zone (05:00 UTC in winter). This gives it no extra information: its two-day-ahead weather for that day was all published by 12:00 UTC the day before, and its demand data still stops at 06:00 UTC. v1 reads the latest weather, so it keeps the strict 12:00 to 24:00 UTC window. It was switched on 2026-12-03 (first forecast: 2026-12-05) and is logged separately in `forecasts/v1.1/`, counting only from that day. v1's record stays as published.

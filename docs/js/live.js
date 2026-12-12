@@ -1,7 +1,7 @@
 /* The live record: track-record calendar, live versus backtest, weekly summary, region table, voided and missed forecasts. */
-import { st } from "./state.js?v=99ba8dda24";
-import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=99ba8dda24";
-import { goExplore } from "./regions.js?v=99ba8dda24";
+import { st } from "./state.js?v=517158049e";
+import { $, MINUS, css, fd, hideTip, pct, row, showTip } from "./util.js?v=517158049e";
+import { goExplore } from "./regions.js?v=517158049e";
 
 /* ---------- live ---------- */
 export function voidNote(L) {
@@ -13,6 +13,19 @@ export function missedNote(L, what = "forecast") {
   const m = (L && L.missed) || [];
   return m.length ? `<details class="more"><summary>${m.length} day${m.length > 1 ? "s" : ""} with no ${what}</summary>` +
     m.map((d) => `<p><b>${fd(d.date)}</b>: ${d.reason}</p>`).join("") + `</details>` : "";
+}
+/* Regions left out of the live summary because EIA's demand data for them is unreliable (forecasts/excluded.json).
+   Their forecasts are still published and scored, so their scores are listed here rather than hidden. */
+export function excludedNote(L) {
+  const ex = (L && L.excluded) || [];
+  if (!ex.length) return "";
+  const nm = (ba) => (st.LB.find((x) => x.ba === ba) || {}).name || ba;
+  return `<details class="more"><summary>${ex.length} region${ex.length > 1 ? "s" : ""} not counted in the live summary</summary>` +
+    ex.map((d) => {
+      const r = (L.regions || []).find((x) => x.ba === d.ba);
+      const sc = r ? ` Live scores so far: my error ${pct(r.mape_ours, 2)}, official ${pct(r.mape_official, 2)}, over ${r.days} day${r.days === 1 ? "" : "s"}.` : "";
+      return `<p><b>${nm(d.ba)}</b> (${d.ba}), left out from ${fd(d.from)}: ${d.reason}${sc}</p>`;
+    }).join("") + `</details>`;
 }
 export function renderLive() {
   const el = $("#liveCard"), L = st.LIVE;
@@ -27,15 +40,17 @@ export function renderLive() {
   if (!L.days) { el.innerHTML = head + `<p class="cap">Scores appear once EIA has reported the whole day, usually about two days later.</p>` + voidNote(L) + missedNote(L); return; }
   // Same contest as the backtest headline: regions whose official data is unreliable are listed, not counted
   const suspect = new Set(st.LB.filter((d) => d.suspect_official).map((d) => d.ba));
-  const rows = L.regions.filter((r) => !suspect.has(r.ba)).sort((a, b) => (b.mape_official - b.mape_ours) - (a.mape_official - a.mape_ours));
+  const excluded = new Set((L.excluded || []).map((d) => d.ba));
+  const rows = L.regions.filter((r) => !suspect.has(r.ba) && !excluded.has(r.ba)).sort((a, b) => (b.mape_official - b.mape_ours) - (a.mape_official - a.mape_ours));
   const left = L.regions.filter((r) => suspect.has(r.ba)).map((r) => (st.LB.find((x) => x.ba === r.ba) || {}).name || r.ba);
   const won = rows.filter((r) => r.mape_ours < r.mape_official).length;
   el.innerHTML = head + weekHTML(L.week) + calendarHTML(L.by_day || [], (L.missed || []).map((d) => d.date)) + auditHTML(L) + (L.expect && (L.by_day || []).length ? `<div class="expect" id="expectChart"></div>` : "") + `<p class="cap">So far my error is lower in <b>${won} of ${rows.length}</b> regions over ${L.days} live day${L.days > 1 ? "s" : ""}. With only a few weeks of data these numbers are noisy; the backtest is the stronger evidence until the live record grows.` +
-    (left.length ? ` ${left.length > 1 ? left.slice(0, -1).join(", ") + " and " + left[left.length - 1] : left[0]} ${left.length > 1 ? "are" : "is"} left out, as in the backtest, because ${left.length > 1 ? "their" : "its"} official forecast data is unreliable.` : "") + `</p>` +
+    (left.length ? ` ${left.length > 1 ? left.slice(0, -1).join(", ") + " and " + left[left.length - 1] : left[0]} ${left.length > 1 ? "are" : "is"} left out, as in the backtest, because ${left.length > 1 ? "their" : "its"} official forecast data is unreliable.` : "") +
+    (excluded.size ? ` ${excluded.size > 1 ? `${excluded.size} more regions are` : "One more region is"} left out because EIA's reported demand for ${excluded.size > 1 ? "them" : "it"} is unreliable (details below).` : "") + `</p>` +
     `<div class="table-wrap"><table class="lb live-lb" id="liveTable"><thead><tr><th>Region</th><th class="num">Days</th><th class="num">My error</th><th class="num">Official</th><th class="num">Days I was closer</th></tr></thead><tbody>` +
     rows.map((r, i) => { const meta = st.LB.find((x) => x.ba === r.ba) || {}; return `<tr data-ba="${r.ba}" tabindex="0"${i >= 10 ? ' class="extra"' : ""}><td class="reg"><b>${meta.name || r.ba}</b><span>${r.ba}</span></td><td class="num" data-label="Days">${r.days}</td><td class="num" data-label="My error">${pct(r.mape_ours, 2)}</td><td class="num" data-label="Official">${pct(r.mape_official, 2)}</td><td class="num" data-label="Days closer">${r.days_won} of ${r.days}</td></tr>`; }).join("") +
     `</tbody></table></div>` +
-    (rows.length > 12 ? `<button type="button" class="ghost" id="liveMore" aria-expanded="false" aria-controls="liveTable">Show all ${rows.length} regions</button>` : "") + voidNote(L) + missedNote(L);
+    (rows.length > 12 ? `<button type="button" class="ghost" id="liveMore" aria-expanded="false" aria-controls="liveTable">Show all ${rows.length} regions</button>` : "") + excludedNote(L) + voidNote(L) + missedNote(L);
   bindCalendar(el, L.by_day || []);
   const lm = $("#liveMore");
   if (lm) lm.addEventListener("click", () => { const all = $("#liveTable").classList.toggle("all"); lm.textContent = all ? "Show the first 10 only" : `Show all ${rows.length} regions`; lm.setAttribute("aria-expanded", String(all)); });
