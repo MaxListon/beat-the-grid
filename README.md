@@ -5,6 +5,7 @@
 [![Tests](https://github.com/MaxListon/beat-the-grid/actions/workflows/tests.yml/badge.svg)](https://github.com/MaxListon/beat-the-grid/actions/workflows/tests.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)](requirements.txt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=us-grid-demand)
 
 **Can one open model forecast tomorrow's electricity demand better than America's grid operators?**
 
