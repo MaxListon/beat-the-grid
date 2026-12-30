@@ -9,6 +9,8 @@
 
 **Can one open model forecast tomorrow's electricity demand better than America's grid operators?**
 
+By **[Max Liston](https://maxliston.github.io)**, Informatics student (data science track) at the University of Washington
+
 [![20-second tour of the website: the live record, finding your grid region, and drawing your own forecast to play against the model](.github/media/demo.gif)](https://maxliston.github.io/beat-the-grid/)
 
 ### The project in 30 seconds
