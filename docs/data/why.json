@@ -1,514 +1,514 @@
 {
- "target": "2026-12-30",
+ "target": "2026-12-31",
  "regions": {
   "PJM": {
-   "avg_mw": 105846.87368573654,
-   "peak_mw": 113801.58515063167,
-   "peak_hour": 18,
-   "last_week_avg_mw": 96434.58928571429,
-   "vs_last_week": 0.09760278412277712,
-   "max_temp_c": 5.514285700661795,
-   "temp_vs_last_week_c": -7.7827381308944465,
+   "avg_mw": 103282.21273473893,
+   "peak_mw": 109888.10472505038,
+   "peak_hour": 8,
+   "last_week_avg_mw": 96656.89285714286,
+   "vs_last_week": 0.06854472228264341,
+   "max_temp_c": 5.700000013623919,
+   "temp_vs_last_week_c": -5.8303571077329766,
    "drivers": {
-    "Weather": 0.060460510029309626,
-    "Recent demand trend": 0.02494533914738552,
-    "Season": 0.007130882184476176,
-    "Day of week & holidays": 0.0025158394722142076
+    "Weather": 0.062043553650573235,
+    "Day of week & holidays": -0.026875942453846252,
+    "Season": 0.020492767690775775,
+    "Recent demand trend": 0.010712847348849966
    }
   },
   "MISO": {
-   "avg_mw": 78679.55197479324,
-   "peak_mw": 84579.90828383421,
-   "peak_hour": 7,
-   "last_week_avg_mw": 74620.59523809524,
-   "vs_last_week": 0.054394590712482316,
-   "max_temp_c": 3.3018519834235858,
-   "temp_vs_last_week_c": -3.8417052409473658,
+   "avg_mw": 75340.73166542576,
+   "peak_mw": 81559.17427258247,
+   "peak_hour": 8,
+   "last_week_avg_mw": 75281.58333333333,
+   "vs_last_week": 0.0007856945812434457,
+   "max_temp_c": 4.181481544618253,
+   "temp_vs_last_week_c": 4.307214493038317,
    "drivers": {
-    "Weather": 0.04138312650690044,
-    "Recent demand trend": 0.025104462126582062,
-    "Season": 0.0045895274965667,
-    "Day of week & holidays": 0.001958235105057573
+    "Recent demand trend": 0.041986705082747426,
+    "Day of week & holidays": -0.03206957522253718,
+    "Season": 0.013390387356794473,
+    "Weather": -0.009350255616069558
    }
   },
   "ERCO": {
-   "avg_mw": 55668.55676926187,
-   "peak_mw": 66981.84330162201,
+   "avg_mw": 51286.69196821082,
+   "peak_mw": 55116.69815943846,
    "peak_hour": 7,
-   "last_week_avg_mw": 53432.875,
-   "vs_last_week": 0.0418409409799092,
-   "max_temp_c": 16.638764172457577,
-   "temp_vs_last_week_c": -0.5041432876265453,
+   "last_week_avg_mw": 54222.958333333336,
+   "vs_last_week": -0.05415171830116572,
+   "max_temp_c": 17.301684995715537,
+   "temp_vs_last_week_c": 7.60177902941163,
    "drivers": {
-    "Season": 0.022377417867305655,
-    "Recent demand trend": 0.01648193021527344,
-    "Weather": -0.006186811672711105,
-    "Day of week & holidays": 0.005808526679579119
+    "Weather": -0.0756516497293523,
+    "Recent demand trend": 0.035743796321188064,
+    "Day of week & holidays": -0.02737342647262622,
+    "Season": 0.025913890866672323
    }
   },
   "SWPP": {
-   "avg_mw": 34555.09537526412,
-   "peak_mw": 37897.92399782152,
+   "avg_mw": 33533.20443166795,
+   "peak_mw": 36173.869974136345,
    "peak_hour": 8,
-   "last_week_avg_mw": 34714.26190476191,
-   "vs_last_week": -0.00458504720435815,
-   "max_temp_c": 11.039130501125172,
-   "temp_vs_last_week_c": 5.6601449366712915,
+   "last_week_avg_mw": 35077.77380952381,
+   "vs_last_week": -0.04403270818276661,
+   "max_temp_c": 14.830434716266137,
+   "temp_vs_last_week_c": 10.34039856972632,
    "drivers": {
-    "Weather": -0.022565418853128526,
-    "Recent demand trend": 0.022053308281046707,
-    "Day of week & holidays": 0.003026139778773463,
-    "Season": -0.002728883546484763
+    "Weather": -0.053755035392421845,
+    "Recent demand trend": 0.02922236093378076,
+    "Day of week & holidays": -0.02869826907624976,
+    "Season": 0.011353000139331887
    }
   },
   "SOCO": {
-   "avg_mw": 31641.535567559666,
-   "peak_mw": 36660.3471513845,
+   "avg_mw": 29852.52253426229,
+   "peak_mw": 35047.60539174555,
    "peak_hour": 8,
-   "last_week_avg_mw": 26952.720238095237,
-   "vs_last_week": 0.17396445657597148,
-   "max_temp_c": 8.19350646378158,
-   "temp_vs_last_week_c": -12.070346265366036,
+   "last_week_avg_mw": 27369.708333333332,
+   "vs_last_week": 0.09071394443415248,
+   "max_temp_c": 11.2519483690138,
+   "temp_vs_last_week_c": -1.9256493267381476,
    "drivers": {
-    "Weather": 0.09818715771593413,
-    "Recent demand trend": 0.018201794677068634,
-    "Season": 0.014364745461174331,
-    "Day of week & holidays": 0.0021634113467086952
+    "Recent demand trend": 0.035481949613227336,
+    "Weather": 0.03291364802310842,
+    "Day of week & holidays": -0.02695785316375614,
+    "Season": 0.022756311207740413
    }
   },
   "CISO": {
-   "avg_mw": 25858.464931975486,
-   "peak_mw": 29693.44364250813,
-   "peak_hour": 13,
-   "last_week_avg_mw": 25684.654761904763,
-   "vs_last_week": 0.0067670822007122045,
-   "max_temp_c": 14.084967114566975,
-   "temp_vs_last_week_c": 3.5224944718652815,
+   "avg_mw": 25104.8067524948,
+   "peak_mw": 28446.14839048791,
+   "peak_hour": 11,
+   "last_week_avg_mw": 25599.98214285714,
+   "vs_last_week": -0.019342802178497043,
+   "max_temp_c": 14.830065265979641,
+   "temp_vs_last_week_c": 2.6736928016791417,
    "drivers": {
-    "Weather": -0.051548083332628815,
-    "Recent demand trend": 0.04203047922886154,
-    "Day of week & holidays": 0.00649130801317611,
-    "Season": 0.0003707956496954037
+    "Weather": -0.05555886680485459,
+    "Recent demand trend": 0.043142254079624666,
+    "Day of week & holidays": -0.029433086857905074,
+    "Season": 0.01806735512207276
    }
   },
   "TVA": {
-   "avg_mw": 22629.482079825302,
-   "peak_mw": 24969.045754174353,
-   "peak_hour": 8,
-   "last_week_avg_mw": 19808.255952380954,
-   "vs_last_week": 0.14242678074367454,
-   "max_temp_c": 5.892857392628987,
-   "temp_vs_last_week_c": -10.794047520052464,
+   "avg_mw": 21059.909879233965,
+   "peak_mw": 24175.11885259725,
+   "peak_hour": 7,
+   "last_week_avg_mw": 20181.363095238095,
+   "vs_last_week": 0.0435325790359109,
+   "max_temp_c": 9.521428732644944,
+   "temp_vs_last_week_c": 1.139880959875882,
    "drivers": {
-    "Weather": 0.11457020108119076,
-    "Recent demand trend": -0.0035234957701401532,
-    "Season": -0.001993776485186152,
-    "Day of week & holidays": 0.0009149352231630307
+    "Recent demand trend": 0.05254835476956998,
+    "Day of week & holidays": -0.030989637824866034,
+    "Weather": 0.009377461562626968,
+    "Season": 0.0056697046939471266
    }
   },
   "NYIS": {
-   "avg_mw": 18007.380229903258,
-   "peak_mw": 20655.72076956708,
+   "avg_mw": 17609.1076191921,
+   "peak_mw": 19582.463631658502,
    "peak_hour": 17,
-   "last_week_avg_mw": 16529.75,
-   "vs_last_week": 0.08939217047464476,
-   "max_temp_c": 4.119354703733998,
-   "temp_vs_last_week_c": -8.667842798873842,
+   "last_week_avg_mw": 16549.89285714286,
+   "vs_last_week": 0.06400130630405187,
+   "max_temp_c": 5.704032198075326,
+   "temp_vs_last_week_c": -13.6887768935988,
    "drivers": {
-    "Weather": 0.059093774376876296,
-    "Recent demand trend": 0.02450074630063563,
-    "Season": 0.008252341159500515,
-    "Day of week & holidays": 0.0026570111033195156
+    "Weather": 0.07542951945585565,
+    "Day of week & holidays": -0.028066187928909664,
+    "Season": 0.02521113927727318,
+    "Recent demand trend": 0.0042154450286255
    }
   },
   "FPL": {
-   "avg_mw": 15533.233165209982,
-   "peak_mw": 18399.506864326664,
+   "avg_mw": 14541.272101056245,
+   "peak_mw": 16561.12424825849,
    "peak_hour": 8,
-   "last_week_avg_mw": 14369.041666666666,
-   "vs_last_week": 0.08102081722290566,
-   "max_temp_c": 20.698361037207434,
-   "temp_vs_last_week_c": -10.620491811486541,
+   "last_week_avg_mw": 14409.333333333334,
+   "vs_last_week": 0.009156479669860662,
+   "max_temp_c": 20.737704511548653,
+   "temp_vs_last_week_c": -9.188319668743782,
    "drivers": {
-    "Season": 0.07174130794146359,
-    "Recent demand trend": -0.028516938327082145,
-    "Weather": -0.017196379694651102,
-    "Day of week & holidays": 0.005276157738607815
+    "Season": 0.07435956579875158,
+    "Weather": -0.07382381419084437,
+    "Day of week & holidays": -0.01790585258775201,
+    "Recent demand trend": 0.00438858670702206
    }
   },
   "ISNE": {
-   "avg_mw": 14877.62504190005,
-   "peak_mw": 17350.321156087775,
+   "avg_mw": 14193.127883295927,
+   "peak_mw": 16123.47786183678,
    "peak_hour": 17,
-   "last_week_avg_mw": 13275.291666666666,
-   "vs_last_week": 0.12070042718961349,
-   "max_temp_c": 2.845454541119662,
-   "temp_vs_last_week_c": -3.68398266314283,
+   "last_week_avg_mw": 13247.636904761905,
+   "vs_last_week": 0.07137053840856433,
+   "max_temp_c": 4.01948051948052,
+   "temp_vs_last_week_c": -13.780465376317437,
    "drivers": {
-    "Weather": 0.0692719046599108,
-    "Recent demand trend": 0.03594757256475436,
-    "Day of week & holidays": 0.0031229704606380838,
-    "Season": 0.0020000282823238002
+    "Weather": 0.06644318041817134,
+    "Day of week & holidays": -0.027561536253185036,
+    "Season": 0.019020444299750673,
+    "Recent demand trend": 0.012548253417625355
    }
   },
   "DUK": {
-   "avg_mw": 14392.233995904506,
-   "peak_mw": 16543.90480243901,
+   "avg_mw": 13760.40905440414,
+   "peak_mw": 15684.17452532426,
    "peak_hour": 8,
-   "last_week_avg_mw": 12386.964285714286,
-   "vs_last_week": 0.16188548412163173,
-   "max_temp_c": 8.72500012137673,
-   "temp_vs_last_week_c": -10.189204510844624,
+   "last_week_avg_mw": 12613.458333333334,
+   "vs_last_week": 0.09093070994175978,
+   "max_temp_c": 7.5227271751924,
+   "temp_vs_last_week_c": -10.592518952470554,
    "drivers": {
-    "Weather": 0.08930289639569149,
-    "Recent demand trend": 0.01892721805800918,
-    "Season": 0.01027368682469434,
-    "Day of week & holidays": 0.001928111654520161
+    "Weather": 0.08724623299017949,
+    "Day of week & holidays": -0.030107420179837575,
+    "Season": 0.016056352358054346,
+    "Recent demand trend": -0.013900142923792864
    }
   },
   "CPLE": {
-   "avg_mw": 8402.839504713793,
-   "peak_mw": 9609.544586073389,
+   "avg_mw": 8451.95072894902,
+   "peak_mw": 9570.681171714774,
    "peak_hour": 8,
-   "last_week_avg_mw": 6998.678571428572,
-   "vs_last_week": 0.20063229350431566,
-   "max_temp_c": 8.252381279355003,
-   "temp_vs_last_week_c": -10.720634926169636,
+   "last_week_avg_mw": 7066.333333333333,
+   "vs_last_week": 0.19608718273725456,
+   "max_temp_c": 8.138095265343075,
+   "temp_vs_last_week_c": -13.459523898105887,
    "drivers": {
-    "Weather": 0.09974222243660942,
-    "Season": 0.021305922514909426,
-    "Recent demand trend": 0.009076641096740027,
-    "Day of week & holidays": 0.004056294095348385
+    "Weather": 0.13658505813213806,
+    "Season": 0.03444174961042863,
+    "Recent demand trend": -0.027795668046511155,
+    "Day of week & holidays": -0.02025326067393021
    }
   },
   "BPAT": {
-   "avg_mw": 8317.62936354948,
-   "peak_mw": 9072.471931506732,
-   "peak_hour": 18,
-   "last_week_avg_mw": 8535.005952380952,
-   "vs_last_week": -0.02546882685779872,
-   "max_temp_c": 7.366666566757928,
-   "temp_vs_last_week_c": 3.087103191822294,
+   "avg_mw": 8645.95141874955,
+   "peak_mw": 9283.15074287066,
+   "peak_hour": 9,
+   "last_week_avg_mw": 8396.934523809523,
+   "vs_last_week": 0.029655690923150457,
+   "max_temp_c": 6.8095237868172775,
+   "temp_vs_last_week_c": -1.0174603866679328,
    "drivers": {
-    "Season": -0.04993128841835428,
-    "Recent demand trend": 0.02167620824844739,
-    "Weather": -0.006369267566291214,
-    "Day of week & holidays": 0.0024437846795011884
+    "Weather": 0.041667691343478606,
+    "Day of week & holidays": -0.021840297452425887,
+    "Season": -0.02125829733951204,
+    "Recent demand trend": 0.020852751757414547
    }
   },
   "FPC": {
-   "avg_mw": 8089.264433801672,
-   "peak_mw": 9433.14461464258,
+   "avg_mw": 7625.5866856053835,
+   "peak_mw": 9689.26035386563,
    "peak_hour": 8,
-   "last_week_avg_mw": 5973.428571428572,
-   "vs_last_week": 0.35420794558309887,
-   "max_temp_c": 13.400000190734863,
-   "temp_vs_last_week_c": -13.421666753292081,
+   "last_week_avg_mw": 6164.238095238095,
+   "vs_last_week": 0.2370688100928786,
+   "max_temp_c": 16.780000305175783,
+   "temp_vs_last_week_c": -10.324166735013327,
    "drivers": {
-    "Weather": 0.10149347398527205,
-    "Season": 0.0756901628409036,
-    "Recent demand trend": 0.02309570615825651,
-    "Day of week & holidays": 0.011442241634034914
+    "Season": 0.06757861758570627,
+    "Weather": 0.055126073117267756,
+    "Recent demand trend": 0.01750230426515487,
+    "Day of week & holidays": -0.00967454084695557
    }
   },
   "PACE": {
-   "avg_mw": 6139.610134651436,
-   "peak_mw": 6622.505545808438,
+   "avg_mw": 6002.005329201352,
+   "peak_mw": 6433.8668557473275,
    "peak_hour": 13,
-   "last_week_avg_mw": 6413.4047619047615,
-   "vs_last_week": -0.042690994474518296,
-   "max_temp_c": 10.649999856948853,
-   "temp_vs_last_week_c": 14.192708320915699,
+   "last_week_avg_mw": 6337.75,
+   "vs_last_week": -0.05297537308960565,
+   "max_temp_c": 9.224999904632568,
+   "temp_vs_last_week_c": 12.502083334916582,
    "drivers": {
-    "Weather": -0.04268901430491597,
-    "Season": -0.01842421065741161,
-    "Recent demand trend": 0.010688496121100658,
-    "Day of week & holidays": 0.002505635415629615
+    "Weather": -0.03553395760619243,
+    "Day of week & holidays": -0.031995200224348874,
+    "Recent demand trend": 0.012186149309512187,
+    "Season": 0.0021663468062598852
    }
   },
   "PSCO": {
-   "avg_mw": 5430.6112838724985,
-   "peak_mw": 6087.902129434169,
+   "avg_mw": 5387.374390529524,
+   "peak_mw": 5747.975189652889,
    "peak_hour": 8,
-   "last_week_avg_mw": 6099.916666666667,
-   "vs_last_week": -0.10972369285823602,
-   "max_temp_c": 12.904477446826535,
-   "temp_vs_last_week_c": 11.419154313165896,
+   "last_week_avg_mw": 6105.011904761905,
+   "vs_last_week": -0.11754891315979643,
+   "max_temp_c": 16.97910419862662,
+   "temp_vs_last_week_c": 7.66523635016745,
    "drivers": {
-    "Weather": -0.050485953688945685,
-    "Season": -0.04710518722992794,
-    "Recent demand trend": -0.008754676102556926,
-    "Day of week & holidays": 4.345594086835191e-06
+    "Weather": -0.041883663587967725,
+    "Season": -0.03015603829815812,
+    "Day of week & holidays": -0.025001938495316196,
+    "Recent demand trend": -0.01900978815929973
    }
   },
   "NEVP": {
-   "avg_mw": 4559.4280718120135,
-   "peak_mw": 5034.916259222898,
-   "peak_hour": 8,
-   "last_week_avg_mw": 4772.452380952381,
-   "vs_last_week": -0.04463623565749575,
-   "max_temp_c": 17.799999237060547,
-   "temp_vs_last_week_c": 6.724999854962031,
+   "avg_mw": 4426.567974708379,
+   "peak_mw": 4726.955293510204,
+   "peak_hour": 9,
+   "last_week_avg_mw": 4773.285714285715,
+   "vs_last_week": -0.07263712258825461,
+   "max_temp_c": 15.100000381469727,
+   "temp_vs_last_week_c": 8.58750014565885,
    "drivers": {
-    "Weather": -0.05346729003948363,
-    "Recent demand trend": 0.028629345898118847,
-    "Season": 0.006322300408973369,
-    "Day of week & holidays": 0.0004472420131367094
+    "Weather": -0.06163765774970346,
+    "Day of week & holidays": -0.028048136766132437,
+    "Season": 0.020377595856603103,
+    "Recent demand trend": 0.019348232705113762
    }
   },
   "LGEE": {
-   "avg_mw": 4878.958904067321,
-   "peak_mw": 5214.323934231984,
+   "avg_mw": 4450.124843119472,
+   "peak_mw": 5025.290975861698,
    "peak_hour": 9,
-   "last_week_avg_mw": 4070.5119047619046,
-   "vs_last_week": 0.19861064608597534,
-   "max_temp_c": 3.6999998887379966,
-   "temp_vs_last_week_c": -12.22800926607171,
+   "last_week_avg_mw": 4124.261904761905,
+   "vs_last_week": 0.07901121361408281,
+   "max_temp_c": 7.244444555706448,
+   "temp_vs_last_week_c": 0.5729166753417639,
    "drivers": {
-    "Weather": 0.11773104902561819,
-    "Season": 0.028941552567997807,
-    "Recent demand trend": 0.025879764825449857,
-    "Day of week & holidays": 0.0049056787168700045
+    "Recent demand trend": 0.04857517392405807,
+    "Season": 0.03267250274554787,
+    "Day of week & holidays": -0.028437219647996195,
+    "Weather": 0.022592746657222395
    }
   },
   "AZPS": {
-   "avg_mw": 4472.405956240083,
-   "peak_mw": 5162.707353781248,
+   "avg_mw": 4481.70153485512,
+   "peak_mw": 5122.317986646236,
    "peak_hour": 7,
-   "last_week_avg_mw": 4612.202380952381,
-   "vs_last_week": -0.030310123703511715,
-   "max_temp_c": 18.02432427535186,
-   "temp_vs_last_week_c": 6.591328916785954,
+   "last_week_avg_mw": 4631.863095238095,
+   "vs_last_week": -0.032419257066849116,
+   "max_temp_c": 19.09189221665666,
+   "temp_vs_last_week_c": 7.320945914977372,
    "drivers": {
-    "Weather": -0.05290393790661812,
-    "Recent demand trend": 0.02795532510356344,
-    "Season": 0.006361868898973812,
-    "Day of week & holidays": 0.0031321431177995566
+    "Weather": -0.059272052115998036,
+    "Recent demand trend": 0.039110276722352046,
+    "Day of week & holidays": -0.02316621873041735,
+    "Season": 0.021381459889500076
    }
   },
   "SRP": {
-   "avg_mw": 2746.889615569722,
-   "peak_mw": 3128.9869881142754,
-   "peak_hour": 6,
-   "last_week_avg_mw": 2228.565476190476,
-   "vs_last_week": 0.23258196580576684,
-   "max_temp_c": 18.700000762939453,
-   "temp_vs_last_week_c": 6.566666712363561,
+   "avg_mw": 2436.1785821489602,
+   "peak_mw": 2877.2193777910993,
+   "peak_hour": 8,
+   "last_week_avg_mw": 2402.345238095238,
+   "vs_last_week": 0.014083464573371618,
+   "max_temp_c": 19.700000762939453,
+   "temp_vs_last_week_c": 7.691666586945455,
    "drivers": {
-    "Recent demand trend": 0.21956577842424144,
-    "Season": 0.12951380660389902,
-    "Weather": -0.07449158710008567,
-    "Day of week & holidays": 0.0010236985013247642
+    "Season": 0.15280970422701443,
+    "Weather": -0.06643717051962465,
+    "Recent demand trend": -0.030443626535971362,
+    "Day of week & holidays": -0.013331781849374613
    }
   },
   "SC": {
-   "avg_mw": 4004.520631300695,
-   "peak_mw": 4683.705601394448,
-   "peak_hour": 7,
-   "last_week_avg_mw": 3336.8511904761904,
-   "vs_last_week": 0.2000896661889271,
-   "max_temp_c": 9.63000020980835,
-   "temp_vs_last_week_c": -12.205833216011525,
+   "avg_mw": 4015.0851082623067,
+   "peak_mw": 4634.465381608446,
+   "peak_hour": 8,
+   "last_week_avg_mw": 3386.910714285714,
+   "vs_last_week": 0.1854711998538976,
+   "max_temp_c": 9.359999847412109,
+   "temp_vs_last_week_c": -12.330833390603464,
    "drivers": {
-    "Weather": 0.09909693299269956,
-    "Recent demand trend": 0.014719074300830174,
-    "Day of week & holidays": 0.003413004598368446,
-    "Season": 0.0017999061291077052
+    "Weather": 0.10888814881608759,
+    "Day of week & holidays": -0.01339566056561957,
+    "Season": 0.01237109514814208,
+    "Recent demand trend": -0.00585003518751439
    }
   },
   "SCEG": {
-   "avg_mw": 3295.935474741224,
-   "peak_mw": 3814.7216763352617,
+   "avg_mw": 3208.8959619719985,
+   "peak_mw": 3686.1402606924457,
    "peak_hour": 8,
-   "last_week_avg_mw": 2769.7334987095423,
-   "vs_last_week": 0.189982890511613,
-   "max_temp_c": 10.200000081743514,
-   "temp_vs_last_week_c": -12.083333314884278,
+   "last_week_avg_mw": 2803.2848263695128,
+   "vs_last_week": 0.1446913748424865,
+   "max_temp_c": 9.271428789411273,
+   "temp_vs_last_week_c": -10.891666720843032,
    "drivers": {
-    "Weather": 0.10064669937784555,
-    "Season": 0.02514628522216472,
-    "Recent demand trend": -0.011642845906489938,
-    "Day of week & holidays": 0.005004349986763973
+    "Weather": 0.09900971860029617,
+    "Season": 0.030113476330309863,
+    "Recent demand trend": -0.02891839930587121,
+    "Day of week & holidays": -0.0203610992415669
    }
   },
   "PSEI": {
-   "avg_mw": 3341.687681447676,
-   "peak_mw": 3890.079603140769,
+   "avg_mw": 3424.119431979668,
+   "peak_mw": 3816.545273953764,
    "peak_hour": 17,
-   "last_week_avg_mw": 3353.470238095238,
-   "vs_last_week": -0.003513541439465584,
-   "max_temp_c": 7.653333218892416,
-   "temp_vs_last_week_c": 1.2836111502514946,
+   "last_week_avg_mw": 3281.1071428571427,
+   "vs_last_week": 0.04358659528502695,
+   "max_temp_c": 7.660000006357829,
+   "temp_vs_last_week_c": -1.798611111111111,
    "drivers": {
-    "Season": -0.05049225977149233,
-    "Recent demand trend": 0.024651721261040715,
-    "Weather": 0.0066266660922477336,
-    "Day of week & holidays": 0.004028087693362016
+    "Weather": 0.052028674395060155,
+    "Day of week & holidays": -0.02121250011600384,
+    "Season": -0.020020361996115513,
+    "Recent demand trend": 0.01740342881179834
    }
   },
   "LDWP": {
-   "avg_mw": 2347.872665816521,
-   "peak_mw": 2702.029576208114,
+   "avg_mw": 2342.9163415045537,
+   "peak_mw": 2741.683016000211,
    "peak_hour": 17,
-   "last_week_avg_mw": 2211.690476190476,
-   "vs_last_week": 0.061573801167969844,
-   "max_temp_c": 16.012499928474426,
-   "temp_vs_last_week_c": 3.1031249140699706,
+   "last_week_avg_mw": 2163.684523809524,
+   "vs_last_week": 0.0828363912218879,
+   "max_temp_c": 15.350000262260437,
+   "temp_vs_last_week_c": 3.381770850469669,
    "drivers": {
-    "Season": 0.06902562607747813,
-    "Weather": -0.0326501618564143,
-    "Day of week & holidays": 0.004094574027349958,
-    "Recent demand trend": -0.0033202613473143354
+    "Season": 0.10498253834503063,
+    "Weather": -0.046267416466621684,
+    "Recent demand trend": 0.0276450317325498,
+    "Day of week & holidays": -0.027294749728930992
    }
   },
   "PGE": {
-   "avg_mw": 3037.8551999632086,
-   "peak_mw": 3460.248987980667,
-   "peak_hour": 18,
-   "last_week_avg_mw": 2935.7916666666665,
-   "vs_last_week": 0.03476525070064884,
-   "max_temp_c": 6.507692190317008,
-   "temp_vs_last_week_c": 0.18653846092713208,
+   "avg_mw": 2985.6384000860926,
+   "peak_mw": 3274.6722744252024,
+   "peak_hour": 17,
+   "last_week_avg_mw": 2900.3511904761904,
+   "vs_last_week": 0.029405821574282953,
+   "max_temp_c": 7.0307692014254055,
+   "temp_vs_last_week_c": -2.6048077826316534,
    "drivers": {
-    "Recent demand trend": 0.040282991314213014,
-    "Season": -0.02601363097760338,
-    "Weather": 0.016706777611915153,
-    "Day of week & holidays": 0.004205192845749725
+    "Weather": 0.03678983855792895,
+    "Recent demand trend": 0.027326389854498253,
+    "Day of week & holidays": -0.02657683192210095,
+    "Season": -0.004134339182914902
    }
   },
   "TEC": {
-   "avg_mw": 2718.7274664618913,
-   "peak_mw": 3183.826988704502,
+   "avg_mw": 2579.551365692905,
+   "peak_mw": 3152.3184634293334,
    "peak_hour": 8,
-   "last_week_avg_mw": 2136.6309523809523,
-   "vs_last_week": 0.2724366196381647,
-   "max_temp_c": 14.199999809265137,
-   "temp_vs_last_week_c": -14.404166797796885,
+   "last_week_avg_mw": 2177.6071428571427,
+   "vs_last_week": 0.18458068717959342,
+   "max_temp_c": 16.799999237060547,
+   "temp_vs_last_week_c": -11.391666650772095,
    "drivers": {
-    "Season": 0.07869394628469406,
-    "Weather": 0.06789557832904837,
-    "Recent demand trend": 0.03187237449014173,
-    "Day of week & holidays": 0.009914297617270453
+    "Season": 0.07325624295984279,
+    "Weather": 0.0408533502694045,
+    "Recent demand trend": 0.021786368932810125,
+    "Day of week & holidays": -0.014179716656172158
    }
   },
   "AECI": {
-   "avg_mw": 2944.9312208333927,
-   "peak_mw": 3671.553073963624,
-   "peak_hour": 8,
-   "last_week_avg_mw": 2807.404761904762,
-   "vs_last_week": 0.04898704340564053,
-   "max_temp_c": 8.866666793823242,
-   "temp_vs_last_week_c": -0.6277777746112809,
+   "avg_mw": 2662.8899420319817,
+   "peak_mw": 3174.065299114506,
+   "peak_hour": 7,
+   "last_week_avg_mw": 2907.690476190476,
+   "vs_last_week": -0.08419071292595803,
+   "max_temp_c": 13.800000190734862,
+   "temp_vs_last_week_c": 9.036111130068699,
    "drivers": {
-    "Weather": 0.06013802491908179,
-    "Season": -0.030796271468758473,
-    "Day of week & holidays": 0.004405140635219622,
-    "Recent demand trend": -0.00021252992707290535
+    "Weather": -0.06988968939906715,
+    "Recent demand trend": 0.04132630166926576,
+    "Season": -0.03235377637014272,
+    "Day of week & holidays": -0.019003747314354526
    }
   },
   "PACW": {
-   "avg_mw": 2833.240104472466,
-   "peak_mw": 3144.2392771237533,
-   "peak_hour": 18,
-   "last_week_avg_mw": 2759.845238095238,
-   "vs_last_week": 0.026593834090451685,
-   "max_temp_c": 5.836363532326438,
-   "temp_vs_last_week_c": 1.6950757702756107,
+   "avg_mw": 2837.028605170102,
+   "peak_mw": 3125.5373198082566,
+   "peak_hour": 9,
+   "last_week_avg_mw": 2730.279761904762,
+   "vs_last_week": 0.03909813373515525,
+   "max_temp_c": 5.818181774832985,
+   "temp_vs_last_week_c": -1.2075758168868944,
    "drivers": {
-    "Season": -0.04507626895625363,
-    "Recent demand trend": 0.04351118425242856,
-    "Weather": 0.017328319016930754,
-    "Day of week & holidays": 0.0065294207753912705
+    "Weather": 0.046575668246903436,
+    "Recent demand trend": 0.022782966825846584,
+    "Day of week & holidays": -0.022163940848989382,
+    "Season": -0.016366310688311562
    }
   },
   "FMPP": {
-   "avg_mw": 2351.98176342819,
-   "peak_mw": 2721.9403382569835,
+   "avg_mw": 2249.7595309708436,
+   "peak_mw": 2707.050089167124,
    "peak_hour": 8,
-   "last_week_avg_mw": 1873.1309523809523,
-   "vs_last_week": 0.25564192959310517,
-   "max_temp_c": 12.792307633620043,
-   "temp_vs_last_week_c": -14.764102584276444,
+   "last_week_avg_mw": 1900.3035714285713,
+   "vs_last_week": 0.18389480754359977,
+   "max_temp_c": 16.94615364074707,
+   "temp_vs_last_week_c": -10.716346133977938,
    "drivers": {
-    "Weather": 0.07363419910819566,
-    "Season": 0.06284140299662201,
-    "Recent demand trend": 0.013988466362828878,
-    "Day of week & holidays": 0.012146982020583723
+    "Season": 0.07324038173645459,
+    "Weather": 0.03205575211149364,
+    "Recent demand trend": 0.02348198019976327,
+    "Day of week & holidays": -0.014671897201966317
    }
   },
   "IPCO": {
-   "avg_mw": 2123.092038968814,
-   "peak_mw": 2349.1977486070764,
-   "peak_hour": 18,
-   "last_week_avg_mw": 2238.815476190476,
-   "vs_last_week": -0.05168958248340094,
-   "max_temp_c": 11.449999650319418,
-   "temp_vs_last_week_c": 11.316666707862169,
+   "avg_mw": 2121.408977087918,
+   "peak_mw": 2305.719602366739,
+   "peak_hour": 9,
+   "last_week_avg_mw": 2210.7678571428573,
+   "vs_last_week": -0.04041983863942389,
+   "max_temp_c": 6.966666618982952,
+   "temp_vs_last_week_c": 1.6749999659239416,
    "drivers": {
-    "Weather": -0.05945926257294951,
-    "Recent demand trend": 0.031758175355510156,
-    "Season": -0.01343676335546329,
-    "Day of week & holidays": 0.0024305741743710627
+    "Day of week & holidays": -0.028503061176406858,
+    "Weather": 0.009517106751131021,
+    "Season": 0.007097672735647581,
+    "Recent demand trend": -0.0049714588208045985
    }
   },
   "BANC": {
-   "avg_mw": 1935.7033421054277,
-   "peak_mw": 2236.541940368758,
+   "avg_mw": 1963.3366873473424,
+   "peak_mw": 2214.819165142819,
    "peak_hour": 17,
-   "last_week_avg_mw": 1956.982142857143,
-   "vs_last_week": -0.010873272824374669,
-   "max_temp_c": 13.372727480801668,
-   "temp_vs_last_week_c": 6.057575790268001,
+   "last_week_avg_mw": 1956.470238095238,
+   "vs_last_week": 0.00350961088924584,
+   "max_temp_c": 11.363636537031692,
+   "temp_vs_last_week_c": 1.0681818592728989,
    "drivers": {
-    "Weather": -0.05438901862412702,
-    "Recent demand trend": 0.04678337460130697,
-    "Day of week & holidays": 0.004998056365873203,
-    "Season": -0.0032118743034865375
+    "Recent demand trend": 0.05581932032060597,
+    "Day of week & holidays": -0.02863732124296256,
+    "Weather": -0.025841334052167375,
+    "Season": 0.01521244500846286
    }
   },
   "PNM": {
-   "avg_mw": 1765.9097747027474,
-   "peak_mw": 1954.7165809172195,
+   "avg_mw": 1774.0812858056888,
+   "peak_mw": 1932.3664134889864,
    "peak_hour": 7,
-   "last_week_avg_mw": 1865.8392857142858,
-   "vs_last_week": -0.053557405386757684,
-   "max_temp_c": 10.666666507720947,
-   "temp_vs_last_week_c": 8.150694450725698,
+   "last_week_avg_mw": 1858.220238095238,
+   "vs_last_week": -0.0452793218826395,
+   "max_temp_c": 12.950000286102295,
+   "temp_vs_last_week_c": 9.034027791633788,
    "drivers": {
-    "Season": -0.03000672345593708,
-    "Weather": -0.02727267404831261,
-    "Recent demand trend": 0.013050099851645834,
-    "Day of week & holidays": 0.002174660206588964
+    "Weather": -0.03251673099134711,
+    "Recent demand trend": 0.026801454107701503,
+    "Day of week & holidays": -0.0210050759378749,
+    "Season": -0.012921464699222613
    }
   },
   "TEPC": {
-   "avg_mw": 1526.6986029379098,
-   "peak_mw": 1827.7759746353233,
+   "avg_mw": 1500.6184185991476,
+   "peak_mw": 1746.0221071916365,
    "peak_hour": 7,
-   "last_week_avg_mw": 1640.8697604224794,
-   "vs_last_week": -0.06957965844600222,
-   "max_temp_c": 18.5,
-   "temp_vs_last_week_c": 8.595833326069018,
+   "last_week_avg_mw": 1634.8511912027996,
+   "vs_last_week": -0.08210702804387571,
+   "max_temp_c": 21.700000762939453,
+   "temp_vs_last_week_c": 8.954166665673256,
    "drivers": {
-    "Weather": -0.055529120785691666,
-    "Recent demand trend": 0.006553962423449546,
-    "Season": 0.00331880662739063,
-    "Day of week & holidays": -0.0008211729837852691
+    "Weather": -0.053586346140006604,
+    "Day of week & holidays": -0.023378794456010443,
+    "Season": 0.016182579892285626,
+    "Recent demand trend": -0.005197961705385975
    }
   },
   "JEA": {
-   "avg_mw": 1996.246850923946,
-   "peak_mw": 2252.803715372152,
+   "avg_mw": 1863.3174235128538,
+   "peak_mw": 2157.21760092974,
    "peak_hour": 8,
-   "last_week_avg_mw": 1452.6011904761904,
-   "vs_last_week": 0.37425665352066684,
-   "max_temp_c": 11.0,
-   "temp_vs_last_week_c": -14.66249993443489,
+   "last_week_avg_mw": 1486.2559523809523,
+   "vs_last_week": 0.253698880416833,
+   "max_temp_c": 12.699999809265137,
+   "temp_vs_last_week_c": -10.079166680574417,
    "drivers": {
-    "Weather": 0.14387462400367798,
-    "Season": 0.050433000721866746,
-    "Recent demand trend": 0.018197883835424367,
-    "Day of week & holidays": 0.013872589551802409
+    "Weather": 0.09502936036392445,
+    "Season": 0.04382641157516054,
+    "Recent demand trend": 0.015486354423534679,
+    "Day of week & holidays": -0.012430574351658183
    }
   }
  }
