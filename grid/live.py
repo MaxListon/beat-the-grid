@@ -88,23 +88,36 @@ def due(target: dt.date, folder=None, now: pd.Timestamp | None = None) -> bool:
     return not ((folder or FORECASTS) / f"{target.isoformat()}.csv").exists() and now >= issue_opens(target)
 
 
-def recent_eia(days: int = 400) -> pd.DataFrame:
+def recent_eia(days: int = 400, today: dt.date | None = None) -> pd.DataFrame:
     """Demand history for the live forecast, the same inputs the backtest had at each cutoff.
 
     Over a year of history (the model compares last week with the past year), from the six-month
     bulk files, which lag by a day or more. The newest hours come from EIA's live Grid Monitor feed,
     used only where the bulk files have no value yet.
+
+    EIA publishes each new half-year's bulk file some time after the half begins (on 2027-01-01 it
+    wasn't there yet). Until then the live feed covers the whole new half. That is only accepted in
+    the half's first 31 days; later, a missing file is an error.
     """
-    today = dt.date.today()
+    today = today or dt.date.today()
     start = today - dt.timedelta(days=days)
     halves, y, h = [], start.year, "Jan_Jun" if start.month < 7 else "Jul_Dec"
     while (y, h) <= (today.year, "Jan_Jun" if today.month < 7 else "Jul_Dec"):
         halves.append((y, h))
         y, h = (y, "Jul_Dec") if h == "Jan_Jun" else (y + 1, "Jan_Jun")
-    frames = [eia_mod.parse(eia_mod.download(y, h)) for y, h in halves]
+    frames, rt_start = [], today - dt.timedelta(days=4)
+    for y, h in halves:
+        begins = dt.date(y, 1 if h == "Jan_Jun" else 7, 1)
+        try:
+            frames.append(eia_mod.parse(eia_mod.download(y, h)))
+        except eia_mod.NotPublished as e:
+            if (today - begins).days > 31:
+                raise
+            print(f"{e}; using the live feed from {begins}")
+            rt_start = min(rt_start, begins - dt.timedelta(days=1))
     df = pd.concat(frames).drop_duplicates(["ba", "ts"], keep="last")
     df = df[df.ts >= pd.Timestamp(start, tz="UTC")]
-    rt = eia_mod.realtime(list(REGIONS), today - dt.timedelta(days=4), today + dt.timedelta(days=1))
+    rt = eia_mod.realtime(list(REGIONS), rt_start, today + dt.timedelta(days=1))
     df = df.merge(rt, on=["ba", "ts"], how="outer")
     df["from_rt"] = df.demand.isna() & df.demand_rt.notna()      # scored only once the bulk file has it
     df["demand"] = df.demand.fillna(df.demand_rt.astype(df.demand.dtype))

@@ -23,6 +23,10 @@ COLS = {
 }
 
 
+class NotPublished(Exception):
+    """EIA has no data file for this half-year (yet)."""
+
+
 def halves(today: dt.date | None = None):
     today = today or dt.date.today()
     for y in range(FIRST_YEAR, today.year + 1):
@@ -43,6 +47,11 @@ def download(year: int, half: str, force: bool = False) -> Path:
     # curl uses the OS certificate store; python.org builds on macOS often lack one
     subprocess.run(["curl", "-sSfL", "--retry", "4", "--retry-delay", "5", "--max-time", "900",
                     "-o", str(tmp), EIA_SIX_MONTH.format(year=year, half=half)], check=True)
+    # For a file that doesn't exist, EIA answers 200 with a web page instead of a 404
+    with open(tmp, encoding="utf-8-sig", errors="replace") as f:
+        if "Balancing Authority" not in f.readline():
+            tmp.unlink()
+            raise NotPublished(f"EIA returned no data file for {year} {half}")
     tmp.replace(path)
     return path
 
@@ -96,7 +105,13 @@ def realtime(bas: list[str], start: dt.date, end: dt.date, batch: int = 8) -> pd
 def build(force_live: bool = True) -> pd.DataFrame:
     frames = []
     for y, h in halves():
-        p = download(y, h, force=False)
+        try:
+            p = download(y, h, force=False)
+        except NotPublished:
+            if (y, h) != (dt.date.today().year, "Jan_Jun" if dt.date.today().month < 7 else "Jul_Dec"):
+                raise
+            print(f"EIA {y} {h}: not published yet")
+            continue
         frames.append(parse(p))
         print(f"EIA {y} {h}: {len(frames[-1]):,} rows", flush=True)
     df = (pd.concat(frames, ignore_index=True)

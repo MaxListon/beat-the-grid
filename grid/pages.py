@@ -15,6 +15,9 @@ BASE = "/beat-the-grid/"
 SITE = "https://maxliston.github.io/beat-the-grid/"
 
 CHANGELOG = [
+    ("live", "2027-01-01", [
+        "Fix: the daily job stopped on the first run of 2027 because EIA had not published its January to June 2027 data file yet and answered with a web page instead. Until a new half-year's file appears, the job now reads the new hours from EIA's live feed, which it already used for the newest hours. No forecast was affected. Days are still scored only from the published file, so the first scores of 2027 wait for it.",
+    ]),
     ("site", "2026-12-14", [
         "Cards now start fading in just before they scroll into view, and the fade is shorter, so skimming the page quickly never shows an empty card.",
     ]),
